@@ -35,11 +35,23 @@ export function PageTabs({
               className={`page-tab${active === tab.id ? " active" : ""}${edge}`}
               onClick={() => onChange(tab.id)}
             >
-              {tab.label}
+              <TabLabel text={tab.label} />
             </button>
           );
         })}
       </div>
     </div>
+  );
+}
+
+/** "Yechganlar (3)" renders as the word plus a small count badge. */
+function TabLabel({ text }: { text: string }) {
+  const m = text.match(/^(.*?)\s*\((\d+)\)$/);
+  if (!m) return <>{text}</>;
+  return (
+    <>
+      {m[1]}
+      <span className="tab-count">{m[2]}</span>
+    </>
   );
 }

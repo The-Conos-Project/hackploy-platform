@@ -304,12 +304,12 @@ export function AdminChallengesPage() {
                   <div className="tile-panel">
                     <div className="tile-grid">
                       {labs.map((ch) => (
-                        <div key={ch.id} className="tile-card">
+                        <div key={ch.id} className="tile-card lab-tile">
                           <strong>{ch.display_name || ch.name}</strong>
-                          <div className="small-text" style={{ marginTop: 6 }}>
+                          <div className="small-text lab-tile-desc" title={ch.description}>
                             {ch.description}
                           </div>
-                          <div className="row" style={{ marginTop: 10, justifyContent: "space-between" }}>
+                          <div className="lab-tile-foot">
                             <span
                               className={`status-badge status-${ch.build_status === "ready" ? "success" : ch.build_status === "failed" ? "failed" : "building"}`}
                             >
