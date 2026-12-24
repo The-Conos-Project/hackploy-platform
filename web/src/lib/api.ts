@@ -225,6 +225,10 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ url }),
     }),
+  hub: (refresh = false) =>
+    request<{ packages: HubPack[]; source: string }>(`/api/v1/hub${refresh ? "?refresh=1" : ""}`),
+  importHub: (name: string) =>
+    request<ImportResult>(`/api/v1/hub/${encodeURIComponent(name)}/import`, { method: "POST" }),
   deleteChallenge: (id: string) =>
     request<{ ok: string }>(`/api/v1/challenges/${id}`, { method: "DELETE" }),
   updateStatus: () => request<UpdateStatus>("/api/v1/updates/status"),
@@ -466,4 +470,14 @@ export type UpdateStatus = {
   update_available: boolean;
   checked_at: string;
   error?: string;
+};
+
+export type HubPack = {
+  name: string;
+  display_name: string;
+  description: string;
+  stations: number;
+  points: number;
+  imported: boolean;
+  build_status?: string;
 };

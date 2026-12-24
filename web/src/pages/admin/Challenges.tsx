@@ -10,6 +10,8 @@ import { useI18n } from "@/i18n";
 import { buildStatusKey } from "@/lib/buildStatus";
 import { Shell } from "@/components/Shell";
 import { AdminPracticeModal } from "@/components/AdminPracticeModal";
+import { PageTabs } from "@/components/PageTabs";
+import { HubBrowser } from "@/components/HubBrowser";
 
 export function AdminChallengesPage() {
   const { t } = useI18n();
@@ -24,6 +26,7 @@ export function AdminChallengesPage() {
   const [logText, setLogText] = useState("");
   const [logBuilding, setLogBuilding] = useState(false);
   const [practice, setPractice] = useState<Challenge | null>(null);
+  const [tab, setTab] = useState<"installed" | "hub">("installed");
   const logEndRef = useRef<HTMLPreElement | null>(null);
   const pollRef = useRef<number | null>(null);
 
@@ -182,6 +185,18 @@ export function AdminChallengesPage() {
         </button>
       </div>
 
+      <PageTabs
+        tabs={[
+          { id: "installed", label: `${t("hub_installed")} (${groupBySet(challenges).length})` },
+          { id: "hub", label: "Hackploy Hub" },
+        ]}
+        active={tab}
+        onChange={(id) => setTab(id as "installed" | "hub")}
+      />
+
+      {tab === "hub" ? <HubBrowser onImported={() => void load()} /> : null}
+
+      <div style={tab === "hub" ? { display: "none" } : undefined}>
       <div className="page-toolbar assign-search">
         <input
           value={query}
@@ -336,6 +351,8 @@ export function AdminChallengesPage() {
           })}
         </div>
       )}
+
+      </div>
 
       {practice ? (
         <AdminPracticeModal challenge={practice} onClose={() => setPractice(null)} />

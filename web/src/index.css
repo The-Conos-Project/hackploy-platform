@@ -232,9 +232,27 @@ button,
 .shell {
   display: flex;
   min-height: 100vh;
-  background:
-    radial-gradient(900px 420px at 0% 0%, color-mix(in oklab, #5b70c4 18%, transparent), transparent 60%),
-    var(--background);
+  position: relative;
+  isolation: isolate;
+  background: var(--background);
+}
+
+/* Background: a faint fixed network mesh (dots on a 24px grid, hairlines
+   every 96px) instead of a colour gradient. Content scrolls over it. */
+.shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(color-mix(in oklab, var(--foreground) 13%, transparent) 1px, transparent 1.2px),
+    linear-gradient(to right, color-mix(in oklab, var(--foreground) 3.5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--foreground) 3.5%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px, 96px 96px, 96px 96px;
+  background-position: -1px -1px, -1px -1px, -1px -1px;
+  -webkit-mask-image: linear-gradient(to bottom, #000, color-mix(in srgb, #000 35%, transparent) 70%, color-mix(in srgb, #000 20%, transparent));
+  mask-image: linear-gradient(to bottom, #000, color-mix(in srgb, #000 35%, transparent) 70%, color-mix(in srgb, #000 20%, transparent));
 }
 
 .sidebar {
@@ -4236,3 +4254,72 @@ a.button-link:hover { filter: brightness(1.08); }
   flex: 1 1 0;
 }
 .page-tabs.tabs-equal .page-tab::after { left: 0; right: 0; }
+
+/* ================= Hackploy Hub browser ================= */
+.hub { display: flex; flex-direction: column; gap: 16px; }
+.hub-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.hub-head .muted { max-width: 720px; }
+.hub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+.hub-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  transition: border-color 0.15s, transform 0.15s;
+}
+.hub-card:hover { border-color: color-mix(in oklab, var(--signal) 35%, var(--border)); }
+.hub-card.is-installed { border-color: color-mix(in oklab, var(--signal) 22%, var(--border)); }
+.hub-card.is-skeleton {
+  min-height: 236px;
+  background: linear-gradient(100deg, var(--card) 30%, color-mix(in oklab, var(--foreground) 5%, var(--card)) 50%, var(--card) 70%);
+  background-size: 200% 100%;
+  animation: hub-shimmer 1.4s linear infinite;
+}
+@keyframes hub-shimmer { to { background-position: -200% 0; } }
+.hub-card-body { display: flex; flex: 1; flex-direction: column; gap: 10px; padding: 14px 16px 16px; }
+.hub-card-title { display: flex; flex-direction: column; gap: 2px; }
+.hub-card-title strong { font-size: 16px; letter-spacing: -0.01em; }
+.hub-card-title code { font-family: var(--font-mono); font-size: 12px; color: var(--muted-foreground); }
+.hub-card-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hub-card-meta { display: flex; flex-wrap: wrap; gap: 14px; font-family: var(--font-mono); font-size: 12px; color: var(--muted-foreground); }
+.hub-card-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.hub-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 4px; }
+.hub-card-foot .status-badge { margin-top: 0; }
+.hub-card-foot button { display: inline-flex; align-items: center; gap: 6px; }
+.spin { animation: hub-spin 0.9s linear infinite; }
+@keyframes hub-spin { to { transform: rotate(360deg); } }
+.hub-card-foot .status-badge { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.hub-card-foot button { flex: none; }
+
+/* Icon + label buttons: icon and text share one centred line. */
+button:has(> svg),
+a.button-link:has(> svg),
+.btn-compact:has(> svg) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  line-height: 1;
+}
+button > svg,
+.btn-compact > svg,
+a.button-link > svg {
+  flex: none;
+  display: block;
+}

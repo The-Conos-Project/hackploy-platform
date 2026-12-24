@@ -103,6 +103,9 @@ func NewRouter(cfg config.Config, st *store.Store) http.Handler {
 			cr.With(s.requireAdmin).Delete("/{id}", s.deleteChallenge)
 		})
 
+		api.With(s.requireAdmin).Get("/hub", s.listHub)
+		api.With(s.requireAdmin).Post("/hub/{name}/import", s.importHub)
+
 		api.Route("/updates", func(ur chi.Router) {
 			ur.With(s.requireAdmin).Get("/status", s.updateStatus)
 			ur.With(s.requireAdmin).Post("/apply", s.updateApply)

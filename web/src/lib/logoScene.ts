@@ -14,6 +14,9 @@
  *                       other, turn green while running (packets run along
  *                       the floor paths), then clear and start again.
  *
+ * On load every cube flies in from off-screen along one of the logo's six
+ * hexagon directions and lands in its place, building the logo in the centre.
+ *
  * Hovering the cubes knocks the ones under the pointer out of place; they
  * settle back on their own. The scene never follows the pointer.
  *
@@ -145,6 +148,9 @@ export async function mountLogoScene(
     spin: ThreeNS.Vector3;
     off: ThreeNS.Vector3;
     vel: ThreeNS.Vector3;
+    /** Build-in: where the cube flies in from, and when it starts. */
+    intro: ThreeNS.Vector3 | null;
+    delay: number;
   };
   const disorder: Disorder[] = [];
   const jitter = rng(31);
@@ -165,6 +171,8 @@ export async function mountLogoScene(
       spin: new THREE.Vector3(jitter() - 0.5, jitter() - 0.5, jitter() - 0.5),
       off: new THREE.Vector3(),
       vel: new THREE.Vector3(),
+      intro: null,
+      delay: 0,
     });
     return cube;
   }
@@ -369,11 +377,41 @@ export async function mountLogoScene(
   const camRight = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
   const camUp = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
   const RADIUS_PX = 120;
+  // ---- build-in on load ----
+  const INTRO_DIST = variant === "hackploy" ? 22 : 16;
+  const INTRO_TIME = 1.1;
+  const introRand = rng(77);
+  function introOffset(d: Disorder, t: number, out: ThreeNS.Vector3): boolean {
+    if (reducedMotion) return false;
+    if (!d.intro) {
+      // Screen-space: snap the cube's on-screen direction from the centre to
+      // the nearest of the hexagon's six directions (the logo's six outer
+      // nodes) and start it beyond that edge of the screen.
+      d.cube.g.getWorldPosition(introTmp);
+      const sx = introTmp.dot(camRight);
+      const sy = introTmp.dot(camUp) - lookAt.dot(camUp);
+      let angle = Math.atan2(sy, sx);
+      if (Math.hypot(sx, sy) < 0.3) angle = introRand() * Math.PI * 2;
+      const step = Math.PI / 3;
+      const snapped = Math.round((angle - Math.PI / 2) / step) * step + Math.PI / 2;
+      d.intro = new THREE.Vector3()
+        .addScaledVector(camRight, Math.cos(snapped))
+        .addScaledVector(camUp, Math.sin(snapped))
+        .multiplyScalar(INTRO_DIST * (0.9 + introRand() * 0.35));
+      d.delay = 0.1 + introRand() * 0.9;
+    }
+    const q = Math.min(1, Math.max(0, (t - d.delay) / INTRO_TIME));
+    if (q >= 1) return false;
+    const e = 1 - Math.pow(1 - q, 3); // ease out: fast in, gentle landing
+    out.copy(d.intro).multiplyScalar(1 - e);
+    return true;
+  }
+  const introTmp = new THREE.Vector3();
+
   let lastT = -1;
   function settle(t: number) {
     const dt = lastT < 0 ? 0 : Math.min(0.05, Math.max(0, t - lastT));
     lastT = t;
-    if (dt === 0) return;
     const w = canvas.clientWidth || 1;
     const h = canvas.clientHeight || 1;
     const cool = Math.exp(-dt * 1.4);
@@ -397,8 +435,21 @@ export async function mountLogoScene(
             .normalize();
         }
       }
+      const flying = introOffset(d, t, introTmp);
+      if (flying) force = 0;
       // Heat rises smoothly while hovered and cools slowly afterwards.
       d.heat = force > d.heat ? d.heat + (force - d.heat) * warm : d.heat * cool;
+      if (flying) {
+        const local = 1 / d.cube.size;
+        const spin = introTmp.length() * 0.12;
+        for (const o of [d.cube.mesh, d.cube.line]) {
+          o.position.copy(introTmp).multiplyScalar(local);
+          o.rotation.set(d.spin.x * spin, d.spin.y * spin, d.spin.z * spin);
+        }
+        d.off.set(0, 0, 0);
+        d.vel.set(0, 0, 0);
+        continue;
+      }
       if (d.heat < 0.001 && d.off.lengthSq() < 1e-6 && d.vel.lengthSq() < 1e-6) {
         if (d.heat !== 0 || d.cube.mesh.position.lengthSq() !== 0) {
           d.heat = 0;
