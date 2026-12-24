@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { listUsers } from "@/lib/platform";
+import { SeedAvatar } from "@/components/CoverBanner";
 import { useI18n } from "@/i18n";
 import { Shell } from "@/components/Shell";
 
@@ -56,13 +57,11 @@ export function AdminUsersPage() {
         <div className="tile-panel panel-fill">
           <div className="tile-grid">
             {users.map((u) => (
-              <Link key={u.id} to={u.path || `/u/${u.username}`} className="tile-card tile-link">
-                <div className="row" style={{ marginBottom: 8 }}>
-                  <UserRound size={18} />
+              <Link key={u.id} to={u.path || `/u/${u.username}`} className="tile-card tile-link user-tile">
+                <SeedAvatar seed={`user:${u.username}`} size={42} />
+                <div>
                   <strong>{u.username}</strong>
-                </div>
-                <div className="tile-meta" style={{ marginTop: 10 }}>
-                  <span>{u.role === "admin" ? t("role_admin") : t("role_student")}</span>
+                  <div className="small-text">{u.role === "admin" ? t("role_admin") : t("role_student")}</div>
                 </div>
               </Link>
             ))}

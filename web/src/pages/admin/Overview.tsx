@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Activity, Boxes, ChevronRight, UserRound, UsersRound } from "lucide-react";
 import type { AdminMetrics } from "@/lib/api";
 import { getAdminMetrics } from "@/lib/platform";
 import { useI18n } from "@/i18n";
@@ -55,7 +57,7 @@ function Gauge({
   );
 }
 
-function Sparkline({ values, label }: { values: number[]; label: string }) {
+function Sparkline({ values, label, nowLabel }: { values: number[]; label: string; nowLabel: string }) {
   const w = 320;
   const h = 72;
   const pad = 2;
@@ -106,7 +108,7 @@ function Sparkline({ values, label }: { values: number[]; label: string }) {
       </svg>
       <div className="spark-foot">
         <span className="small-text">−60s</span>
-        <span className="small-text">now</span>
+        <span className="small-text">{nowLabel}</span>
       </div>
     </div>
   );
@@ -169,33 +171,46 @@ export function AdminOverviewPage() {
         </div>
       </div>
 
-      <div className="grid stats-grid">
-        <div className="card stat-card">
+      <div className="ov-stats">
+        <Link to="/admin/labs" className="ov-stat">
+          <span className="ov-stat-icon"><Boxes size={18} /></span>
           <div className="small-text">{t("ready_challenges")}</div>
-          <div className="stat">{m?.ready_challenges ?? "…"}</div>
-        </div>
-        <div className="card stat-card">
+          <div className="ov-stat-value font-mono">
+            {m?.ready_challenges ?? "…"}
+            <span className="ov-stat-of">/ {m?.challenges ?? "…"}</span>
+          </div>
+          <div className="ov-bar">
+            <span style={{ width: `${m && m.challenges ? (m.ready_challenges / m.challenges) * 100 : 0}%` }} />
+          </div>
+        </Link>
+        <div className="ov-stat is-live">
+          <span className="ov-stat-icon"><Activity size={18} /></span>
           <div className="small-text">{t("active_instances")}</div>
-          <div className="stat">{m?.active_labs ?? "…"}</div>
+          <div className="ov-stat-value font-mono">{m?.active_labs ?? "…"}</div>
+          <div className="small-text ov-stat-foot">{t("ov_labs_now")}</div>
         </div>
-        <div className="card stat-card">
-          <div className="small-text">{t("imported_challenges")}</div>
-          <div className="stat">{m?.challenges ?? "…"}</div>
-        </div>
-        <div className="card stat-card">
+        <Link to="/admin/groups" className="ov-stat">
+          <span className="ov-stat-icon"><UsersRound size={18} /></span>
           <div className="small-text">{t("nav_classes")}</div>
-          <div className="stat">{m?.groups ?? "…"}</div>
-        </div>
+          <div className="ov-stat-value font-mono">{m?.groups ?? "…"}</div>
+          <div className="small-text ov-stat-foot">{t("ov_open")} <ChevronRight size={12} /></div>
+        </Link>
+        <Link to="/admin/users" className="ov-stat">
+          <span className="ov-stat-icon"><UserRound size={18} /></span>
+          <div className="small-text">{t("nav_users")}</div>
+          <div className="ov-stat-value font-mono">{m?.users ?? "…"}</div>
+          <div className="small-text ov-stat-foot">{t("ov_open")} <ChevronRight size={12} /></div>
+        </Link>
       </div>
 
       <section className="card section-block">
-        <h2 style={{ margin: "0 0 14px" }}>{t("system_resources")}</h2>
+        <div className="section-label" style={{ marginBottom: 14 }}>{"// "}{t("system_resources")}</div>
         <div className="metrics-layout">
           <div className="gauge-row">
             <Gauge
               label={t("cpu")}
               percent={m?.cpu_percent ?? 0}
-              detail={m ? `${m.num_cpu} ${t("cores")} · load ${m.load_1}` : "…"}
+              detail={m ? `${m.num_cpu} ${t("cores")} · ${t("ov_load")} ${m.load_1}` : "…"}
             />
             <Gauge
               label={t("memory")}
@@ -217,8 +232,8 @@ export function AdminOverviewPage() {
             />
           </div>
           <div className="spark-row">
-            <Sparkline values={cpuHist} label={`${t("cpu")} · ${t("last_samples")}`} />
-            <Sparkline values={memHist} label={`${t("memory")} · ${t("last_samples")}`} />
+            <Sparkline values={cpuHist} label={`${t("cpu")} · ${t("last_samples")}`} nowLabel={t("ov_now")} />
+            <Sparkline values={memHist} label={`${t("memory")} · ${t("last_samples")}`} nowLabel={t("ov_now")} />
           </div>
         </div>
       </section>

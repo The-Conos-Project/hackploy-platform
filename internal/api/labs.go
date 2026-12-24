@@ -27,7 +27,14 @@ func (s *Server) buildChallenge(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "no source path")
 		return
 	}
-	go s.runBuild(ch.ID, ch.SourcePath, ch.ImageTag)
+	if !s.builds.start(ch.ImageTag) {
+		writeJSON(w, http.StatusAccepted, map[string]string{"ok": "true", "status": "building"})
+		return
+	}
+	go func() {
+		defer s.builds.done(ch.ImageTag)
+		s.runBuild(ch.ID, ch.SourcePath, ch.ImageTag)
+	}()
 	writeJSON(w, http.StatusAccepted, map[string]string{"ok": "true", "status": "building"})
 }
 
@@ -85,11 +92,19 @@ func (s *Server) startLab(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "lab image not ready — build first")
 		return
 	}
+	if !isAdmin(sess) && !s.canStartLab(sess.Subject, ch) {
+		writeErr(w, http.StatusForbidden, "this lab is not assigned to you")
+		return
+	}
+	// One start at a time per user: two fast clicks must not create two
+	// containers or slip past the concurrent-lab limit.
+	unlock := s.userLock.lock(sess.Subject)
+	defer unlock()
 
 	// Reuse this student's already-running container for the same challenge image
 	// (challenges in a set share one lab). Dead/orphan rows are marked stopped.
 	if existing := s.runningInstanceForImage(r.Context(), sess.Subject, ch.ImageTag); existing != nil {
-		writeJSON(w, http.StatusOK, existing)
+		writeJSON(w, http.StatusOK, s.publicInstance(existing, sess))
 		return
 	}
 
@@ -122,12 +137,24 @@ func (s *Server) startLab(w http.ResponseWriter, r *http.Request) {
 		challengeName = ch.Name
 	}
 
+	// Every lab gets its own password so students cannot log into each
+	// other's labs (ports are published on the host).
+	labPassword := randomHex(8)
+	if creds["username"] == "" {
+		labPassword = creds["password"]
+	}
+	flagSalt := ""
+	if ch.DynamicFlags {
+		flagSalt = randomHex(16)
+	}
+
 	lab, err := dockerx.StartLab(r.Context(), dockerx.StartRequest{
 		ChallengeID:   ch.ID,
 		ImageTag:      ch.ImageTag,
 		UserID:        sess.Subject,
 		Username:      creds["username"],
-		Password:      creds["password"],
+		Password:      labPassword,
+		FlagSalt:      flagSalt,
 		ChallengeName: challengeName,
 		SetName:       setName,
 		TimeoutSec:    s.cfg.InstanceTimeout,
@@ -154,6 +181,7 @@ func (s *Server) startLab(w http.ResponseWriter, r *http.Request) {
 		ExpiresAt:      &lab.ExpiresAt,
 		Username:       lab.Username,
 		Password:       lab.Password,
+		DynamicFlag:    flagSalt,
 		SubmittedFlags: priorFlags,
 		AttemptCounts:  priorAttempts,
 	}
@@ -162,7 +190,7 @@ func (s *Server) startLab(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "could not save instance")
 		return
 	}
-	writeJSON(w, http.StatusCreated, inst)
+	writeJSON(w, http.StatusCreated, s.publicInstance(inst, sess))
 }
 
 func (s *Server) runningInstanceForImage(ctx context.Context, userID, imageTag string) *store.Instance {
@@ -270,7 +298,7 @@ func (s *Server) extendLab(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "could not extend")
 		return
 	}
-	writeJSON(w, http.StatusOK, inst)
+	writeJSON(w, http.StatusOK, s.publicInstance(inst, sess))
 }
 
 func (s *Server) listLabs(w http.ResponseWriter, r *http.Request) {
@@ -294,17 +322,23 @@ func (s *Server) listLabs(w http.ResponseWriter, r *http.Request) {
 	out := make([]map[string]any, 0, len(list))
 	for i := range list {
 		inst := &list[i]
+		status := inst.Status
+		// The reaper runs once a minute; never show a lab past its deadline
+		// as running (with stale SSH details) in the meantime.
+		if status == "running" && inst.ExpiresAt != nil && inst.ExpiresAt.Before(time.Now().UTC()) {
+			status = "expired"
+		}
 		row := map[string]any{
 			"id":               inst.ID,
 			"user_id":          inst.UserID,
 			"challenge_id":     inst.ChallengeID,
 			"host_port":        inst.HostPort,
 			"connection_type":  inst.ConnectionType,
-			"status":           inst.Status,
+			"status":           status,
 			"expires_at":       inst.ExpiresAt,
 			"username":         inst.Username,
 			"password":         inst.Password,
-			"submitted_flags":  inst.SubmittedFlags,
+			"submitted_flags":  s.publicSubmitted(inst.SubmittedFlags, sess),
 			"attempt_counts":   inst.AttemptCounts,
 			"container_name":   inst.ContainerName,
 		}
@@ -355,5 +389,11 @@ func (s *Server) triggerBuildAfterImport(imageTag, sourceDir string, challengeID
 	if len(challengeIDs) > 0 && challengeIDs[0] != "" {
 		id = challengeIDs[0]
 	}
-	go s.runBuild(id, sourceDir, imageTag)
+	if !s.builds.start(imageTag) {
+		return
+	}
+	go func() {
+		defer s.builds.done(imageTag)
+		s.runBuild(id, sourceDir, imageTag)
+	}()
 }

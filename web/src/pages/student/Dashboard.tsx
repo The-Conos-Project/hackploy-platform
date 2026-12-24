@@ -123,7 +123,7 @@ export function StudentDashboardPage() {
   }, [groups, challengeMap, labs, submittedByTag]);
 
   void now;
-  const greetingName = user?.username || "—";
+  const greetingName = user?.username || "-";
 
   return (
     <Shell role="student">

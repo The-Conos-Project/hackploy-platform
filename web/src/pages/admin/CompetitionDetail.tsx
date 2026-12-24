@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { api, type Challenge, type Competition, type CompetitionEvent, type Team } from "@/lib/api";
 import { listChallenges } from "@/lib/platform";
 import { challengePoints, groupBySet, setName } from "@/lib/challengeMeta";
+import { CoverBanner } from "@/components/CoverBanner";
+import { competitionStatusKey } from "@/components/CompetitionTile";
 import { useI18n } from "@/i18n";
 import { Shell } from "@/components/Shell";
 import { PageTabs } from "@/components/PageTabs";
@@ -124,11 +126,14 @@ export function AdminCompetitionDetailPage() {
         <span>{comp.name}</span>
       </p>
 
+      <div className="page-cover">
+        <CoverBanner seed={comp.id} height={150} />
+      </div>
       <div className="page-head">
         <div>
           <h1 style={{ margin: 0 }}>{comp.name}</h1>
           <div className="group-id-row">
-            <span className="status-badge">{comp.status}</span>
+            <span className="status-badge">{competitionStatusKey(comp.status) ? t(competitionStatusKey(comp.status)!) : comp.status}</span>
             <code
               className="font-mono group-id-value code-copy"
               role="button"

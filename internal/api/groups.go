@@ -513,12 +513,18 @@ func (s *Server) submitFlag(w http.ResponseWriter, r *http.Request) {
 	for _, f := range submittedFlags {
 		already[f] = true
 	}
+	// Per-lab flag salts: this lab plus the owner's earlier labs of the same set
+	// (a flag printed in a lab that has since expired still counts).
+	salts := []string{inst.DynamicFlag}
 	// Also treat flags from earlier containers of this set as already solved.
 	if prior, _ := s.store.ListInstancesByUser(inst.UserID); prior != nil {
 		for i := range prior {
 			other := &prior[i]
 			if other.ID == inst.ID {
 				continue
+			}
+			if och, err := s.store.GetChallenge(other.ChallengeID); err == nil && och != nil && och.ImageTag == instCh.ImageTag {
+				salts = append(salts, other.DynamicFlag)
 			}
 			och, err := s.store.GetChallenge(other.ChallengeID)
 			if err != nil || och == nil || och.ImageTag != instCh.ImageTag {
@@ -552,8 +558,12 @@ func (s *Server) submitFlag(w http.ResponseWriter, r *http.Request) {
 		attempts = map[string]int{}
 	}
 
+	admin := isAdmin(sess)
+	matches := func(base string) bool {
+		return flagAccepted(submitted, base, ch.DynamicFlags, salts, admin)
+	}
 	for _, spec := range specs {
-		if submitted == spec.Flag && already[spec.Flag] {
+		if already[spec.Flag] && matches(spec.Flag) {
 			writeErr(w, http.StatusConflict, "already submitted")
 			return
 		}
@@ -568,7 +578,7 @@ func (s *Server) submitFlag(w http.ResponseWriter, r *http.Request) {
 		if attempts[key] >= specs[idx].MaxAttempts {
 			continue
 		}
-		if submitted == specs[idx].Flag {
+		if matches(specs[idx].Flag) {
 			matchIdx = idx
 			break
 		}
@@ -615,7 +625,7 @@ func (s *Server) submitFlag(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":           true,
-		"accepted":     specs[matchIdx].Flag,
+		"accepted":     s.publicFlag(specs[matchIdx].Flag, sess),
 		"completed":    completed,
 		"total":        len(specs),
 		"points":       specs[matchIdx].Points,

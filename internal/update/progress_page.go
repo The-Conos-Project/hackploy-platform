@@ -11,16 +11,23 @@ const progressIndexHTML = `<!DOCTYPE html>
 <title>Hackploy</title>
 <style>
   @font-face {
-    font-family: "Google Sans";
-    src: url("/fonts/google-sans/GoogleSans-VariableFont_GRAD,opsz,wght.ttf") format("truetype");
-    font-weight: 1 1000;
+    font-family: "Space Grotesk";
+    src: url("/fonts/space-grotesk/space-grotesk-latin-400-normal.woff2") format("woff2");
+    font-weight: 400;
     font-style: normal;
     font-display: swap;
   }
   @font-face {
-    font-family: "Google Sans Code";
-    src: url("/fonts/google-sans-code/GoogleSansCode-VariableFont_MONO,wght.ttf") format("truetype");
-    font-weight: 1 1000;
+    font-family: "Space Grotesk";
+    src: url("/fonts/space-grotesk/space-grotesk-latin-600-normal.woff2") format("woff2");
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "JetBrains Mono";
+    src: url("/fonts/jetbrains-mono/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+    font-weight: 400;
     font-style: normal;
     font-display: swap;
   }
@@ -33,8 +40,8 @@ const progressIndexHTML = `<!DOCTYPE html>
     --track: #2a2f48;
     --card: #12162a;
     --border: #2a2f48;
-    --font-sans: "Google Sans", sans-serif;
-    --font-mono: "Google Sans Code", monospace;
+    --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
   }
   * { box-sizing: border-box; }
   body {

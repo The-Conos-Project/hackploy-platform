@@ -124,24 +124,34 @@ func ImportTarGz(st *store.Store, dataDir string, r io.Reader) (*ImportResult, e
 	imageTag := "hackploy-" + manifest.Name
 	creds, _ := json.Marshal(manifest.Credentials)
 	challenges := manifest.NormalizedChallenges()
-	// Replace prior challenges from this set (same image tag / names).
-	existing, _ := st.ListChallenges()
-	for _, old := range existing {
-		if old.ImageTag == imageTag {
-			_ = st.DeleteChallenge(old.ID)
-			continue
-		}
-		for _, c := range challenges {
-			if old.Name == c.Name {
-				_ = st.DeleteChallenge(old.ID)
-				break
+	// Update this set in place. Challenges are matched by name *within the set*
+	// so re-importing keeps their IDs (group assignments, competitions and
+	// solve history stay attached). Other sets are never touched, even if they
+	// use the same challenge names.
+	existingByName := map[string]string{}
+	keep := map[string]bool{}
+	if existing, err := st.ListChallenges(); err == nil {
+		for _, old := range existing {
+			if old.ImageTag == imageTag {
+				existingByName[old.Name] = old.ID
 			}
+		}
+	}
+	for _, c := range challenges {
+		keep[c.Name] = true
+	}
+	for name, id := range existingByName {
+		if !keep[name] {
+			_ = st.DeleteChallenge(id)
 		}
 	}
 	var ids []string
 	for _, c := range challenges {
 		flagsJSON, _ := json.Marshal(c.Flags)
-		id := uuid.NewString()[:8]
+		id := existingByName[c.Name]
+		if id == "" {
+			id = uuid.NewString()[:8]
+		}
 		ch := &store.Challenge{
 			ID:          id,
 			Name:        c.Name,
@@ -153,6 +163,7 @@ func ImportTarGz(st *store.Store, dataDir string, r io.Reader) (*ImportResult, e
 			BuildStatus: "pending",
 			SourcePath:  setRoot,
 			Section:     c.Section,
+			DynamicFlags: manifest.DynamicFlags,
 		}
 		if err := st.UpsertChallenge(ch); err != nil {
 			return nil, err

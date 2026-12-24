@@ -14,9 +14,11 @@ import (
 var usernameRe = regexp.MustCompile(`^[a-zA-Z0-9_]{3,32}$`)
 
 type authHandlers struct {
-	store   *store.Store
+	store    *store.Store
 	sessions *auth.Manager
-	adminPW string
+	adminPW  string
+	secret   string
+	limiter  *loginLimiter
 }
 
 type credentialsBody struct {
@@ -93,7 +95,7 @@ func (h *authHandlers) register(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "could not create user")
 		return
 	}
-	if err := h.sessions.Issue(w, user.ID, user.Username, auth.RoleStudent); err != nil {
+	if err := h.sessions.Issue(w, r, user.ID, user.Username, auth.RoleStudent, studentFingerprint(h.secret, user.PasswordHash)); err != nil {
 		writeErr(w, http.StatusInternalServerError, "session error")
 		return
 	}
@@ -113,16 +115,23 @@ func (h *authHandlers) login(w http.ResponseWriter, r *http.Request) {
 	}
 	username := strings.TrimSpace(body.Username)
 	password := body.Password
+	key := loginKey(r, username)
+	if h.limiter.Blocked(key) {
+		writeErr(w, http.StatusTooManyRequests, "too many attempts, try again later")
+		return
+	}
 	user, err := h.store.GetUserByUsername(username)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "store error")
 		return
 	}
 	if user == nil || !auth.CheckPassword(user.PasswordHash, password) {
+		h.limiter.Fail(key)
 		writeErr(w, http.StatusUnauthorized, "invalid credentials")
 		return
 	}
-	if err := h.sessions.Issue(w, user.ID, user.Username, auth.RoleStudent); err != nil {
+	h.limiter.Reset(key)
+	if err := h.sessions.Issue(w, r, user.ID, user.Username, auth.RoleStudent, studentFingerprint(h.secret, user.PasswordHash)); err != nil {
 		writeErr(w, http.StatusInternalServerError, "session error")
 		return
 	}
@@ -141,11 +150,18 @@ func (h *authHandlers) adminLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	username := strings.ToLower(strings.TrimSpace(body.Username))
-	if username != "root" || body.Password != h.adminPW {
+	key := loginKey(r, "root")
+	if h.limiter.Blocked(key) {
+		writeErr(w, http.StatusTooManyRequests, "too many attempts, try again later")
+		return
+	}
+	if username != "root" || !constEq(body.Password, h.adminPW) {
+		h.limiter.Fail(key)
 		writeErr(w, http.StatusUnauthorized, "invalid credentials")
 		return
 	}
-	if err := h.sessions.Issue(w, "root", "root", auth.RoleAdmin); err != nil {
+	h.limiter.Reset(key)
+	if err := h.sessions.Issue(w, r, "root", "root", auth.RoleAdmin, adminFingerprint(h.secret, h.adminPW)); err != nil {
 		writeErr(w, http.StatusInternalServerError, "session error")
 		return
 	}
@@ -157,13 +173,13 @@ func (h *authHandlers) adminLogin(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (h *authHandlers) logout(w http.ResponseWriter, _ *http.Request) {
-	h.sessions.Clear(w)
+func (h *authHandlers) logout(w http.ResponseWriter, r *http.Request) {
+	h.sessions.Clear(w, r)
 	writeJSON(w, http.StatusOK, map[string]string{"ok": "true"})
 }
 
 func (h *authHandlers) me(w http.ResponseWriter, r *http.Request) {
-	sess, err := h.sessions.FromRequest(r)
+	sess, err := h.session(r)
 	if err != nil {
 		writeErr(w, http.StatusUnauthorized, "not signed in")
 		return

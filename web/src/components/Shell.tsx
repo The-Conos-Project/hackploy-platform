@@ -23,6 +23,7 @@ import { handoffToUpdateProgress } from "@/lib/updateHandoff";
 import { toast } from "sonner";
 import { LangSwitch } from "./LangSwitch";
 import { MachinesFab } from "./MachinesFab";
+import { WebShellHost } from "./WebShell";
 
 type NavItem = { key: string; to: string; label: string; icon: ReactNode };
 
@@ -137,7 +138,7 @@ export function Shell({
     update?.remote_version ||
     (update?.remote_digest ? update.remote_digest.replace(/^sha256:/, "").slice(0, 12) : "") ||
     update?.tag ||
-    "—";
+    "-";
   const groupsRoot = role === "admin" ? "/admin/groups" : "/groups";
 
   return (
@@ -342,7 +343,8 @@ export function Shell({
       <main className="main">
         <div className="main-inner">{children}</div>
       </main>
-      {role === "student" ? <MachinesFab /> : null}
+      <MachinesFab />
+      <WebShellHost />
     </div>
   );
 }

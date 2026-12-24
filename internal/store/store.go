@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	_ "modernc.org/sqlite"
 )
@@ -62,7 +63,7 @@ func (s *Store) migrate() error {
 )`,
 		`CREATE TABLE IF NOT EXISTS challenges (
   id TEXT PRIMARY KEY,
-  name TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
   display_name TEXT,
   description TEXT,
   image_tag TEXT,
@@ -163,6 +164,25 @@ func (s *Store) migrate() error {
   created_at TEXT NOT NULL
 )`,
 		`CREATE INDEX IF NOT EXISTS idx_competition_awards_user ON competition_awards(user_id)`,
+		`CREATE TABLE IF NOT EXISTS competition_participants (
+  competition_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  joined_at TEXT NOT NULL,
+  PRIMARY KEY (competition_id, user_id)
+)`,
+		`CREATE TABLE IF NOT EXISTS competition_flag_hits (
+  team_id TEXT NOT NULL,
+  challenge_id TEXT NOT NULL,
+  flag TEXT NOT NULL,
+  at TEXT NOT NULL,
+  PRIMARY KEY (team_id, challenge_id, flag)
+)`,
+		`CREATE TABLE IF NOT EXISTS competition_attempts (
+  team_id TEXT NOT NULL,
+  challenge_id TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (team_id, challenge_id)
+)`,
 	}
 	for _, q := range stmts {
 		if _, err := s.db.Exec(q); err != nil {
@@ -183,11 +203,20 @@ func (s *Store) migrate() error {
 	if err := s.ensureColumn("challenges", "section", "TEXT NOT NULL DEFAULT ''"); err != nil {
 		return err
 	}
+	if err := s.ensureColumn("challenges", "dynamic_flags", "INTEGER NOT NULL DEFAULT 0"); err != nil {
+		return err
+	}
 	if err := s.ensureColumn("challenges", "created_at", "TEXT NOT NULL DEFAULT ''"); err != nil {
 		return err
 	}
 	if err := s.ensureColumn("challenges", "updated_at", "TEXT NOT NULL DEFAULT ''"); err != nil {
 		return err
+	}
+	if err := s.migrateChallengeNameScope(); err != nil {
+		return err
+	}
+	if _, err := s.db.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_challenges_set_name ON challenges(image_tag, name)`); err != nil {
+		return fmt.Errorf("challenge name index: %w", err)
 	}
 	if err := s.ensureColumn("instances", "flag_index", "INTEGER NOT NULL DEFAULT 0"); err != nil {
 		return err
@@ -221,4 +250,50 @@ func (s *Store) ensureColumn(table, column, definition string) error {
 	}
 	_, err = s.db.Exec(fmt.Sprintf(`ALTER TABLE %s ADD COLUMN %s %s`, table, column, definition))
 	return err
+}
+
+// migrateChallengeNameScope rebuilds the challenges table on old databases where
+// name was globally UNIQUE. Two sets may now both have a "station-1"; names are
+// unique per set (image_tag) instead.
+func (s *Store) migrateChallengeNameScope() error {
+	var ddl string
+	if err := s.db.QueryRow(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'challenges'`).Scan(&ddl); err != nil {
+		return fmt.Errorf("read challenges schema: %w", err)
+	}
+	if !strings.Contains(ddl, "name TEXT NOT NULL UNIQUE") {
+		return nil
+	}
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	stmts := []string{
+		`CREATE TABLE challenges_new (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  display_name TEXT,
+  description TEXT,
+  image_tag TEXT,
+  flags TEXT NOT NULL DEFAULT '[]',
+  credentials TEXT NOT NULL DEFAULT '{}',
+  build_status TEXT NOT NULL DEFAULT 'pending',
+  source_path TEXT,
+  section TEXT NOT NULL DEFAULT '',
+  dynamic_flags INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT '',
+  UNIQUE (image_tag, name)
+)`,
+		`INSERT INTO challenges_new (id, name, display_name, description, image_tag, flags, credentials, build_status, source_path, section, dynamic_flags, created_at, updated_at)
+SELECT id, name, display_name, description, image_tag, flags, credentials, build_status, source_path, COALESCE(section, ''), COALESCE(dynamic_flags, 0), COALESCE(created_at, ''), COALESCE(updated_at, '') FROM challenges`,
+		`DROP TABLE challenges`,
+		`ALTER TABLE challenges_new RENAME TO challenges`,
+	}
+	for _, q := range stmts {
+		if _, err := tx.Exec(q); err != nil {
+			return fmt.Errorf("migrate challenges name scope: %w", err)
+		}
+	}
+	return tx.Commit()
 }

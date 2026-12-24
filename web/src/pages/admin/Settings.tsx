@@ -96,7 +96,7 @@ export function AdminSettingsPage() {
     }
   };
 
-  const shortDigest = (d?: string) => (d ? d.replace(/^sha256:/, "").slice(0, 12) : "—");
+  const shortDigest = (d?: string) => (d ? d.replace(/^sha256:/, "").slice(0, 12) : "-");
 
   return (
     <Shell role="admin">
@@ -109,13 +109,16 @@ export function AdminSettingsPage() {
         </div>
       </div>
 
-      <section className="card panel-fill body-with-tabs">
+      <section className="card body-with-tabs">
         <PageTabs tabs={tabs} active={tab} onChange={setTab} />
 
         {tab === "domain" ? (
           <div className="tab-panel">
-            <h2 style={{ marginTop: 0 }}>{t("custom_domain")}</h2>
-            <p className="muted">{t("domain_body")}</p>
+            <p className="muted" style={{ marginTop: 0 }}>{t("domain_body")}</p>
+            <div className="domain-steps">
+            <div className="domain-step">
+            <div className="domain-step-num font-mono">01</div>
+            <h3 style={{ margin: "0 0 10px" }}>{t("domain")}</h3>
             <form onSubmit={(e) => void onSaveDomain(e)} className="domain-form">
               <label className="small-text">{t("domain")}</label>
               <div className="inline-field">
@@ -131,8 +134,10 @@ export function AdminSettingsPage() {
                 </button>
               </div>
             </form>
+            </div>
 
-            <div className="domain-block">
+            <div className="domain-block domain-step">
+              <div className="domain-step-num font-mono">02</div>
               <div className="row" style={{ marginBottom: 8 }}>
                 <h3 style={{ margin: 0 }}>{t("dns_record")}</h3>
                 <CopyButton value={dnsBlock} />
@@ -179,7 +184,8 @@ export function AdminSettingsPage() {
               </button>
             </div>
 
-            <div className="domain-block">
+            <div className="domain-block domain-step">
+              <div className="domain-step-num font-mono">03</div>
               <h3 style={{ marginTop: 0 }}>{t("issue_cert")}</h3>
               <form onSubmit={(e) => void onIssueCert(e)}>
                 <label className="small-text">{t("cert_email")}</label>
@@ -197,13 +203,13 @@ export function AdminSettingsPage() {
                 </div>
               </form>
             </div>
+            </div>
           </div>
         ) : null}
 
         {tab === "version" ? (
           <div className="tab-panel" id="version">
-            <h2 style={{ marginTop: 0 }}>{t("version")}</h2>
-            <p className="muted">{t("update_settings_body")}</p>
+            <p className="muted" style={{ marginTop: 0 }}>{t("update_settings_body")}</p>
             {!status ? (
               <p className="small-text">{t("update_checking")}</p>
             ) : (
@@ -219,7 +225,7 @@ export function AdminSettingsPage() {
                   <div className="version-card">
                     <div className="small-text">{t("new_version")}</div>
                     <div className="version-card-value font-mono">
-                      {status.remote_version || status.tag || "—"}
+                      {status.remote_version || status.tag || "-"}
                     </div>
                     <div className="small-text font-mono" style={{ marginTop: 8 }}>
                       {status.image}
@@ -233,7 +239,7 @@ export function AdminSettingsPage() {
                     <div className="small-text" style={{ marginTop: 8 }}>
                       {status.checked_at
                         ? new Date(status.checked_at).toLocaleString()
-                        : "—"}
+                        : "-"}
                     </div>
                   </div>
                 </div>

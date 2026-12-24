@@ -183,8 +183,17 @@ func (s *Store) DeleteCompetition(id string) error {
 		if _, err := tx.Exec(`DELETE FROM team_solves WHERE team_id = ?`, tid); err != nil {
 			return err
 		}
+		if _, err := tx.Exec(`DELETE FROM competition_flag_hits WHERE team_id = ?`, tid); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`DELETE FROM competition_attempts WHERE team_id = ?`, tid); err != nil {
+			return err
+		}
 	}
 	if _, err := tx.Exec(`DELETE FROM teams WHERE competition_id = ?`, id); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM competition_participants WHERE competition_id = ?`, id); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(`DELETE FROM competition_challenges WHERE competition_id = ?`, id); err != nil {

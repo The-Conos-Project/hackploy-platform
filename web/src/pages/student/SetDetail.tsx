@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { CheckCircle2, ChevronRight, Droplets, Play, RefreshCw, Square, X } from "lucide-react";
+import { CheckCircle2, ChevronRight, Droplets, Play, RefreshCw, Square, X, TerminalSquare } from "lucide-react";
 import { toast } from "sonner";
 import { api, type Challenge, type Group, type GroupAssignment, type LabInstance } from "@/lib/api";
 import { getGroup, listChallenges } from "@/lib/platform";
@@ -21,6 +21,7 @@ import {
 } from "@/lib/challengeMeta";
 import { copyText } from "@/lib/clipboard";
 import { useI18n } from "@/i18n";
+import { openWebShell } from "@/components/WebShell";
 import { Shell } from "@/components/Shell";
 import { PageTabs } from "@/components/PageTabs";
 
@@ -482,6 +483,15 @@ export function StudentSetDetailPage() {
                     </button>
                   ) : (
                     <>
+                      {runningSet!.connection_type === "ssh" ? (
+                        <button
+                          type="button"
+                          className="btn-compact terminal-btn terminal-cta"
+                          onClick={() => openWebShell({ id: runningSet!.id, title: runningSet!.set_name || runningSet!.challenge_name })}
+                        >
+                        <TerminalSquare size={15} /> {t("open_terminal")}
+                        </button>
+                      ) : null}
                       {connect.length > 0 ? (
                         <div className="connect-panel">
                           <div className="small-text connect-panel-label">{t("connection")}</div>

@@ -26,6 +26,9 @@ type Session struct {
 	Username  string    `json:"username"`
 	Role      Role      `json:"role"`
 	ExpiresAt time.Time `json:"exp"`
+	// PWV is a fingerprint of the password at sign-in. When the password
+	// changes (or the user is deleted) the session stops being accepted.
+	PWV string `json:"pwv,omitempty"`
 }
 
 type Manager struct {
@@ -38,12 +41,22 @@ func NewManager(secret string, ttl time.Duration, secure bool) *Manager {
 	return &Manager{secret: []byte(secret), ttl: ttl, secure: secure}
 }
 
-func (m *Manager) Issue(w http.ResponseWriter, sub, username string, role Role) error {
+// requestSecure is true when the browser reached us over HTTPS (directly or
+// through the installer's nginx, which sets X-Forwarded-Proto).
+func requestSecure(r *http.Request) bool {
+	if r == nil {
+		return false
+	}
+	return r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
+}
+
+func (m *Manager) Issue(w http.ResponseWriter, r *http.Request, sub, username string, role Role, pwv string) error {
 	sess := Session{
 		Subject:   sub,
 		Username:  username,
 		Role:      role,
 		ExpiresAt: time.Now().UTC().Add(m.ttl),
+		PWV:       pwv,
 	}
 	token, err := m.sign(sess)
 	if err != nil {
@@ -55,21 +68,21 @@ func (m *Manager) Issue(w http.ResponseWriter, sub, username string, role Role) 
 		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		Secure:   m.secure,
+		Secure:   m.secure || requestSecure(r),
 		Expires:  sess.ExpiresAt,
 		MaxAge:   int(m.ttl.Seconds()),
 	})
 	return nil
 }
 
-func (m *Manager) Clear(w http.ResponseWriter) {
+func (m *Manager) Clear(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     CookieName,
 		Value:    "",
 		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		Secure:   m.secure,
+		Secure:   m.secure || requestSecure(r),
 		MaxAge:   -1,
 		Expires:  time.Unix(0, 0),
 	})

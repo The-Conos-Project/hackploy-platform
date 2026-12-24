@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
-import { HardDrive, RefreshCw, Square, X } from "lucide-react";
+import { RefreshCw, Square, TerminalSquare, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, type LabInstance } from "@/lib/api";
 import { formatTimerMMSS, remainingSeconds, setName } from "@/lib/challengeMeta";
 import { useI18n } from "@/i18n";
+import { openWebShell } from "@/components/WebShell";
+import { useAuth } from "@/lib/auth";
 
 export function MachinesFab() {
   const { t } = useI18n();
+  const { user } = useAuth();
+  const uid = user?.id;
   const [labs, setLabs] = useState<LabInstance[]>([]);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -15,7 +19,8 @@ export function MachinesFab() {
   const refresh = async () => {
     try {
       const res = await api.listLabs();
-      setLabs((res.labs ?? []).filter((l) => l.status === "running"));
+      // Admins get every running lab from the API; the FAB shows only their own.
+      setLabs((res.labs ?? []).filter((l) => l.status === "running" && (!uid || l.user_id === uid)));
     } catch {
       /* ignore */
     }
@@ -25,7 +30,7 @@ export function MachinesFab() {
     void refresh();
     const id = window.setInterval(() => void refresh(), 8_000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [uid]);
 
   useEffect(() => {
     if (!open) return;
@@ -84,7 +89,7 @@ export function MachinesFab() {
                 const addr =
                   lab.host_port && lab.host_port > 0
                     ? `${host}:${lab.host_port}`
-                    : host || "—";
+                    : host || "-";
                 const title = lab.set_name || setName(lab.image_tag || "") || lab.challenge_id;
                 const left = remainingSeconds(lab.expires_at);
                 return (
@@ -99,6 +104,18 @@ export function MachinesFab() {
                       </div>
                     </div>
                     <div className="machines-fab-actions">
+                      {lab.connection_type === "ssh" ? (
+                        <button
+                          type="button"
+                          className="btn-compact terminal-btn"
+                          onClick={() => {
+                            setOpen(false);
+                            openWebShell({ id: lab.id, title });
+                          }}
+                        >
+                          <TerminalSquare size={14} /> {t("web_shell")}
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         className="btn-compact secondary"
@@ -133,7 +150,7 @@ export function MachinesFab() {
           void refresh();
         }}
       >
-        <HardDrive size={20} />
+        <TerminalSquare size={20} />
         {count > 0 ? <span className="machines-fab-badge">{count}</span> : null}
       </button>
     </div>

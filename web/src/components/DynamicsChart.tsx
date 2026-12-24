@@ -32,7 +32,7 @@ export function DynamicsChart({
 
   const allPts = series.flatMap((s) => s.points);
   if (allPts.length === 0) {
-    return <p className="muted">—</p>;
+    return <p className="muted">-</p>;
   }
   const minT = Math.min(...allPts.map((p) => p.at));
   const maxT = Math.max(...allPts.map((p) => p.at), minT + 1);

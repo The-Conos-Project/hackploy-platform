@@ -22,6 +22,8 @@ type Server struct {
 	cfg      config.Config
 	store    *store.Store
 	sessions *auth.Manager
+	userLock keyedLocks
+	builds   buildSet
 }
 
 func NewRouter(cfg config.Config, st *store.Store) http.Handler {
@@ -30,7 +32,13 @@ func NewRouter(cfg config.Config, st *store.Store) http.Handler {
 		store:    st,
 		sessions: auth.NewManager(cfg.SecretKey, 7*24*time.Hour, false),
 	}
-	ah := &authHandlers{store: st, sessions: s.sessions, adminPW: cfg.AdminPassword}
+	ah := &authHandlers{
+		store:    st,
+		sessions: s.sessions,
+		adminPW:  cfg.AdminPassword,
+		secret:   cfg.SecretKey,
+		limiter:  newLoginLimiter(10, 15*time.Minute),
+	}
 
 	r := chi.NewRouter()
 	r.Use(chimw.RequestID)
@@ -103,6 +111,7 @@ func NewRouter(cfg config.Config, st *store.Store) http.Handler {
 			lr.With(s.requireSession).Post("/{id}/stop", s.stopLab)
 			lr.With(s.requireSession).Post("/{id}/extend", s.extendLab)
 			lr.With(s.requireSession).Post("/{id}/flag", s.submitFlag)
+			lr.With(s.requireSession).Get("/{id}/shell", s.labShell)
 		})
 
 		api.Route("/groups", func(gr chi.Router) {

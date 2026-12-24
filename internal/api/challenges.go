@@ -13,16 +13,18 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-func (s *Server) listChallenges(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) listChallenges(w http.ResponseWriter, r *http.Request) {
 	list, err := s.store.ListChallenges()
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "store error")
 		return
 	}
-	if list == nil {
-		list = []store.Challenge{}
+	sess := sessionFrom(r)
+	out := make([]store.Challenge, 0, len(list))
+	for _, ch := range list {
+		out = append(out, s.publicChallenge(ch, sess))
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"challenges": list})
+	writeJSON(w, http.StatusOK, map[string]any{"challenges": out})
 }
 
 func (s *Server) getChallenge(w http.ResponseWriter, r *http.Request) {
@@ -36,7 +38,7 @@ func (s *Server) getChallenge(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "not found")
 		return
 	}
-	writeJSON(w, http.StatusOK, ch)
+	writeJSON(w, http.StatusOK, s.publicChallenge(*ch, sessionFrom(r)))
 }
 
 func (s *Server) importChallengeURL(w http.ResponseWriter, r *http.Request) {

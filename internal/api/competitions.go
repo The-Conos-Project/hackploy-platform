@@ -32,6 +32,9 @@ func (s *Server) listCompetitions(w http.ResponseWriter, r *http.Request) {
 			if c.Status == "draft" {
 				continue
 			}
+			// Join codes are the gate into a competition; students never get
+			// them from the list.
+			c.JoinCode = ""
 			filtered = append(filtered, c)
 		}
 		list = filtered
@@ -85,6 +88,10 @@ func (s *Server) getCompetition(w http.ResponseWriter, r *http.Request) {
 	}
 	s.maybeEndCompetition(c)
 	sess := sessionFrom(r)
+	if !isAdmin(sess) && c.Status == "draft" {
+		writeErr(w, http.StatusNotFound, "not found")
+		return
+	}
 	payload := s.competitionPayload(c, sess)
 	writeJSON(w, http.StatusOK, payload)
 }
@@ -218,7 +225,7 @@ func (s *Server) endCompetition(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) joinCompetition(w http.ResponseWriter, r *http.Request) {
-	_ = sessionFrom(r)
+	sess := sessionFrom(r)
 	var body struct {
 		Code string `json:"code"`
 	}
@@ -239,6 +246,10 @@ func (s *Server) joinCompetition(w http.ResponseWriter, r *http.Request) {
 	}
 	if c.JoinClosesAt != nil && time.Now().UTC().After(c.JoinClosesAt.UTC()) {
 		writeErr(w, http.StatusForbidden, "join window closed")
+		return
+	}
+	if err := s.store.AddCompetitionParticipant(c.ID, sess.Subject); err != nil {
+		writeErr(w, http.StatusInternalServerError, "join failed")
 		return
 	}
 	writeJSON(w, http.StatusOK, c)
@@ -264,6 +275,12 @@ func (s *Server) createTeam(w http.ResponseWriter, r *http.Request) {
 	if existing, _ := s.store.FindUserTeam(id, sess.Subject); existing != nil {
 		writeErr(w, http.StatusConflict, "already on a team")
 		return
+	}
+	if !isAdmin(sess) {
+		if ok, _ := s.store.IsCompetitionParticipant(id, sess.Subject); !ok {
+			writeErr(w, http.StatusForbidden, "enter the competition code first")
+			return
+		}
 	}
 	teams, _ := s.store.ListTeams(id)
 	if len(teams) >= c.MaxTeams {
@@ -333,6 +350,7 @@ func (s *Server) joinTeam(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listTeams(w http.ResponseWriter, r *http.Request) {
+	sess := sessionFrom(r)
 	id := chi.URLParam(r, "id")
 	c, err := s.store.GetCompetition(id)
 	if err != nil || c == nil {
@@ -363,6 +381,19 @@ func (s *Server) listTeams(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 			members = append(members, memberOut{ID: u.ID, Username: u.Username, Path: u.ProfilePath()})
+		}
+		// A team code is the captain's invite: only that team's members see it.
+		if !isAdmin(sess) {
+			member := false
+			for _, uid := range uids {
+				if uid == sess.Subject {
+					member = true
+					break
+				}
+			}
+			if !member {
+				t.JoinCode = ""
+			}
 		}
 		out = append(out, teamOut{Team: t, Members: members})
 	}
@@ -423,43 +454,65 @@ func (s *Server) competitionFlag(w http.ResponseWriter, r *http.Request) {
 	}
 	submitted := strings.Trim(strings.TrimSpace(body.Flag), "\"'` \t\r\n")
 	specs := parseFlagSpecs(ch.Flags)
+	if len(specs) == 0 {
+		writeErr(w, http.StatusBadRequest, "no flags configured")
+		return
+	}
+	// Same wrong-flag budget as labs (max_attempts, default 50), per team.
+	limit := 0
+	for _, spec := range specs {
+		if spec.MaxAttempts > limit {
+			limit = spec.MaxAttempts
+		}
+	}
+	if used, _ := s.store.CompetitionAttempts(team.ID, ch.ID); used >= limit {
+		writeErr(w, http.StatusTooManyRequests, "no attempts remaining")
+		return
+	}
+	salts := s.teamLabSalts(team.ID, ch.ImageTag)
 	matchIdx := -1
 	for i, spec := range specs {
-		if submitted == spec.Flag {
+		if flagAccepted(submitted, spec.Flag, ch.DynamicFlags, salts, isAdmin(sess)) {
 			matchIdx = i
 			break
 		}
 	}
 	if matchIdx < 0 {
+		_ = s.store.IncCompetitionAttempts(team.ID, ch.ID)
 		writeErr(w, http.StatusBadRequest, "incorrect")
 		return
 	}
 
-	got := map[string]bool{specs[matchIdx].Flag: true}
-	if insts, _ := s.store.ListInstancesByUser(sess.Subject); insts != nil {
-		for i := range insts {
-			och, _ := s.store.GetChallenge(insts[i].ChallengeID)
-			if och == nil || och.ImageTag != ch.ImageTag {
-				continue
-			}
-			var flags []string
-			_ = json.Unmarshal([]byte(insts[i].SubmittedFlags), &flags)
-			for _, f := range flags {
-				got[f] = true
-			}
+	// Team progress on multi-flag challenges is kept across submissions.
+	hits, _ := s.store.ListCompetitionFlagHits(team.ID, ch.ID)
+	got := map[string]bool{}
+	for _, f := range hits {
+		got[f] = true
+	}
+	if got[specs[matchIdx].Flag] {
+		writeErr(w, http.StatusConflict, "already submitted")
+		return
+	}
+	if err := s.store.AddCompetitionFlagHit(team.ID, ch.ID, specs[matchIdx].Flag); err != nil {
+		writeErr(w, http.StatusInternalServerError, "save failed")
+		return
+	}
+	got[specs[matchIdx].Flag] = true
+	completed := 0
+	for _, spec := range specs {
+		if got[spec.Flag] {
+			completed++
 		}
 	}
-	for _, spec := range specs {
-		if !got[spec.Flag] {
-			writeJSON(w, http.StatusOK, map[string]any{
-				"ok":        true,
-				"partial":   true,
-				"accepted":  specs[matchIdx].Flag,
-				"completed": len(got),
-				"total":     len(specs),
-			})
-			return
-		}
+	if completed < len(specs) {
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok":        true,
+			"partial":   true,
+			"accepted":  s.publicFlag(specs[matchIdx].Flag, sess),
+			"completed": completed,
+			"total":     len(specs),
+		})
+		return
 	}
 
 	pts := pointsOverride
@@ -489,7 +542,7 @@ func (s *Server) competitionFlag(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":        true,
-		"accepted":  specs[matchIdx].Flag,
+		"accepted":  s.publicFlag(specs[matchIdx].Flag, sess),
 		"points":    pts,
 		"team_pts":  total,
 		"completed": len(specs),
@@ -601,9 +654,13 @@ func (s *Server) competitionPayload(c *store.Competition, sess *auth.Session) ma
 		"challenges":     chs,
 	}
 	if sess != nil && sess.Role != auth.RoleAdmin {
+		delete(out, "join_code")
 		if team, _ := s.store.FindUserTeam(c.ID, sess.Subject); team != nil {
 			out["my_team"] = team
 			solves, _ := s.store.ListTeamSolves(team.ID)
+			for i := range solves {
+				solves[i].Flag = s.publicFlag(solves[i].Flag, sess)
+			}
 			out["my_solves"] = solves
 		}
 	}
@@ -771,4 +828,24 @@ func parseFlexibleTime(raw string) (time.Time, error) {
 		return t.UTC(), nil
 	}
 	return time.Time{}, fmt.Errorf("invalid time")
+}
+
+// teamLabSalts returns per-lab flag salts from every team member's labs for
+// one image, so a flag printed in any teammate's lab is accepted.
+func (s *Server) teamLabSalts(teamID, imageTag string) []string {
+	members, _ := s.store.ListTeamMembers(teamID)
+	var salts []string
+	for _, uid := range members {
+		insts, _ := s.store.ListInstancesByUser(uid)
+		for i := range insts {
+			if insts[i].DynamicFlag == "" {
+				continue
+			}
+			ch, _ := s.store.GetChallenge(insts[i].ChallengeID)
+			if ch != nil && ch.ImageTag == imageTag {
+				salts = append(salts, insts[i].DynamicFlag)
+			}
+		}
+	}
+	return salts
 }

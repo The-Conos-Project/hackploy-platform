@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Swords } from "lucide-react";
 import { toast } from "sonner";
 import { api, type Competition } from "@/lib/api";
 import { useI18n } from "@/i18n";
+import { CompetitionTile } from "@/components/CompetitionTile";
 import { Shell } from "@/components/Shell";
 
 export function StudentCompetitionsPage() {
@@ -45,10 +46,7 @@ export function StudentCompetitionsPage() {
             {t("competitions_blurb")}
           </p>
         </div>
-      </div>
-
-      <section className="card panel-fill" style={{ marginBottom: 16 }}>
-        <form onSubmit={(e) => void onJoin(e)} className="inline-field">
+        <form onSubmit={(e) => void onJoin(e)} className="inline-field head-join">
           <input
             className="font-mono"
             value={code}
@@ -60,7 +58,7 @@ export function StudentCompetitionsPage() {
             {t("join")}
           </button>
         </form>
-      </section>
+      </div>
 
       {loading ? (
         <p className="muted">{t("loading")}</p>
@@ -77,15 +75,7 @@ export function StudentCompetitionsPage() {
         <div className="tile-panel panel-fill">
           <div className="tile-grid">
             {list.map((c) => (
-              <Link key={c.id} to={`/competitions/${c.id}`} className="tile-card tile-link">
-                <div className="row" style={{ marginBottom: 8 }}>
-                  <Swords size={18} />
-                  <strong>{c.name}</strong>
-                </div>
-                <div className="tile-meta">
-                  <span className="status-badge">{c.status}</span>
-                </div>
-              </Link>
+              <CompetitionTile key={c.id} comp={c} to={`/competitions/${c.id}`} />
             ))}
           </div>
         </div>

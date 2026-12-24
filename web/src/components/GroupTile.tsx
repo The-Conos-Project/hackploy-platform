@@ -3,6 +3,7 @@ import { Users, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import type { Group } from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
+import { CoverBanner } from "@/components/CoverBanner";
 import { useI18n } from "@/i18n";
 
 export function GroupTile({
@@ -28,28 +29,27 @@ export function GroupTile({
   };
 
   return (
-    <Link to={to} className="tile-card tile-link group-tile">
-      <div className="row" style={{ marginBottom: 8 }}>
-        <strong>{group.name}</strong>
-        {action}
-      </div>
-      <div className="tile-meta">
-        <span>
-          <Users size={14} /> {group.member_ids.length} {t("members")}
-        </span>
-        <span>
-          <Workflow size={14} /> {group.challenge_ids.length} {t("assigned_labs")}
-        </span>
-      </div>
-      <div className="group-tile-code">
-        <span className="small-text">{t("join_code")}</span>
-        <code
-          className="font-mono code-copy"
-          title={t("copy")}
-          onClick={(e) => void copyCode(e)}
-        >
-          {group.join_code}
-        </code>
+    <Link to={to} className="tile-card tile-link group-tile banner-card">
+      <CoverBanner seed={group.id} height={150} />
+      <div className="banner-card-body">
+        <div className="banner-card-title">
+          <strong>{group.name}</strong>
+          {action}
+        </div>
+        <div className="tile-meta">
+          <span>
+            <Users size={14} /> {group.member_ids.length} {t("members")}
+          </span>
+          <span>
+            <Workflow size={14} /> {group.challenge_ids.length} {t("assigned_labs")}
+          </span>
+        </div>
+        <div className="group-tile-code">
+          <span className="small-text">{t("join_code")}</span>
+          <code className="font-mono code-copy" title={t("copy")} onClick={(e) => void copyCode(e)}>
+            {group.join_code}
+          </code>
+        </div>
       </div>
     </Link>
   );

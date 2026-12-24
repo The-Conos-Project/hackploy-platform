@@ -124,7 +124,7 @@ func (s *Server) getProfile(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *authHandlers) changePassword(w http.ResponseWriter, r *http.Request) {
-	sess, err := h.sessions.FromRequest(r)
+	sess, err := h.session(r)
 	if err != nil {
 		writeErr(w, http.StatusUnauthorized, "not signed in")
 		return
@@ -161,6 +161,11 @@ func (h *authHandlers) changePassword(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.store.UpdateUserPassword(u.ID, hash); err != nil {
 		writeErr(w, http.StatusInternalServerError, "could not update password")
+		return
+	}
+	// Other sessions of this user end (fingerprint changed); keep this one.
+	if err := h.sessions.Issue(w, r, u.ID, u.Username, auth.RoleStudent, studentFingerprint(h.secret, hash)); err != nil {
+		writeErr(w, http.StatusInternalServerError, "session error")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"ok": "true"})

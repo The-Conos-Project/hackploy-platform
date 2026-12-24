@@ -20,6 +20,8 @@ import {
   parseSubmittedFlags,
 } from "@/lib/challengeMeta";
 import { copyText } from "@/lib/clipboard";
+import { CoverBanner } from "@/components/CoverBanner";
+import { competitionStatusKey } from "@/components/CompetitionTile";
 import { useI18n } from "@/i18n";
 import { Shell } from "@/components/Shell";
 import { PageTabs } from "@/components/PageTabs";
@@ -215,10 +217,13 @@ export function StudentCompetitionDetailPage() {
         <span>{comp.name}</span>
       </p>
 
+      <div className="page-cover">
+        <CoverBanner seed={comp.id} height={150} />
+      </div>
       <div className="group-hero">
         <h1 style={{ margin: 0 }}>{comp.name}</h1>
         <p className="muted" style={{ margin: "6px 0 0" }}>
-          <span className="status-badge">{comp.status}</span>
+          <span className="status-badge">{competitionStatusKey(comp.status) ? t(competitionStatusKey(comp.status)!) : comp.status}</span>
           {myTeam ? (
             <>
               {" "}
@@ -278,7 +283,7 @@ export function StudentCompetitionDetailPage() {
                       <div className="member-row">
                         <strong>{team.name}</strong>
                         <span className="small-text">
-                          {(team.members || []).map((m) => m.username).join(", ") || "—"}
+                          {(team.members || []).map((m) => m.username).join(", ") || "-"}
                         </span>
                       </div>
                     </li>

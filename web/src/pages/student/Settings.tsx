@@ -1,11 +1,17 @@
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { Link } from "react-router-dom";
+import { ChevronRight } from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import { CoverBanner, SeedAvatar } from "@/components/CoverBanner";
+import { LangSwitch } from "@/components/LangSwitch";
 import { useI18n } from "@/i18n";
 import { Shell } from "@/components/Shell";
 
 export function StudentSettingsPage() {
   const { t } = useI18n();
+  const { user } = useAuth();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [busy, setBusy] = useState(false);
@@ -37,11 +43,29 @@ export function StudentSettingsPage() {
           </div>
         </div>
 
-        <section className="card panel-fill settings-card">
-          <div className="tab-panel" style={{ padding: "18px 22px 22px" }}>
-            <h2 style={{ marginTop: 0 }}>{t("nav_password")}</h2>
-            <p className="muted">{t("password_body")}</p>
-            <form onSubmit={(e) => void onSavePassword(e)} style={{ maxWidth: 420 }}>
+        <div className="settings-grid">
+          <section className="card settings-account">
+            <CoverBanner seed={`user:${user?.username ?? ""}`} height={84} />
+            <div className="settings-account-body">
+              <div className="settings-account-avatar">
+                <SeedAvatar seed={`user:${user?.username ?? ""}`} size={64} />
+              </div>
+              <strong className="settings-account-name">{user?.username}</strong>
+              <span className="small-text">{t("role_student")}</span>
+              <Link to={`/u/${user?.username ?? ""}`} className="settings-account-link">
+                {t("nav_profile")} <ChevronRight size={14} />
+              </Link>
+              <div className="settings-pref">
+                <span className="small-text">{t("language")}</span>
+                <LangSwitch />
+              </div>
+            </div>
+          </section>
+
+          <section className="card settings-card">
+            <div className="section-label">{"// "}{t("nav_password")}</div>
+            <p className="muted" style={{ marginTop: 6 }}>{t("password_body")}</p>
+            <form onSubmit={(e) => void onSavePassword(e)} className="settings-form">
               <label className="small-text">{t("current_password")}</label>
               <input
                 type="password"
@@ -50,9 +74,7 @@ export function StudentSettingsPage() {
                 required
                 autoComplete="current-password"
               />
-              <label className="small-text" style={{ marginTop: 12, display: "block" }}>
-                {t("new_password")}
-              </label>
+              <label className="small-text">{t("new_password")}</label>
               <input
                 type="password"
                 value={next}
@@ -61,12 +83,12 @@ export function StudentSettingsPage() {
                 minLength={6}
                 autoComplete="new-password"
               />
-              <button type="submit" disabled={busy} style={{ marginTop: 14 }}>
+              <button type="submit" disabled={busy}>
                 {busy ? t("loading") : t("save")}
               </button>
             </form>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
     </Shell>
   );

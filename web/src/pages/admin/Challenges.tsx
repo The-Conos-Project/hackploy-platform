@@ -5,6 +5,7 @@ import { api, type Challenge } from "@/lib/api";
 import { listChallenges } from "@/lib/platform";
 import { groupBySet, setName } from "@/lib/challengeMeta";
 import { useI18n } from "@/i18n";
+import { buildStatusKey } from "@/lib/buildStatus";
 import { Shell } from "@/components/Shell";
 import { AdminPracticeModal } from "@/components/AdminPracticeModal";
 
@@ -268,7 +269,7 @@ export function AdminChallengesPage() {
                     <span
                       className={`status-badge status-${status === "ready" ? "success" : status === "failed" ? "failed" : "building"}`}
                     >
-                      {status}
+                      {buildStatusKey(status) ? t(buildStatusKey(status)!) : status}
                     </span>
                     <button
                       type="button"
@@ -311,7 +312,7 @@ export function AdminChallengesPage() {
                             <span
                               className={`status-badge status-${ch.build_status === "ready" ? "success" : ch.build_status === "failed" ? "failed" : "building"}`}
                             >
-                              {ch.build_status}
+                              {buildStatusKey(ch.build_status) ? t(buildStatusKey(ch.build_status)!) : ch.build_status}
                             </span>
                             <button
                               type="button"

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Droplets, Play, RefreshCw, Square, X } from "lucide-react";
+import { Droplets, Play, RefreshCw, Square, X, TerminalSquare } from "lucide-react";
 import { toast } from "sonner";
 import { api, type Challenge, type LabInstance } from "@/lib/api";
 import {
@@ -11,6 +11,7 @@ import {
   parseSubmittedFlags,
 } from "@/lib/challengeMeta";
 import { useI18n } from "@/i18n";
+import { openWebShell } from "@/components/WebShell";
 import { PageTabs } from "@/components/PageTabs";
 import { copyText } from "@/lib/clipboard";
 
@@ -238,6 +239,15 @@ export function AdminPracticeModal({
                 </button>
               ) : (
                 <>
+                  {running!.connection_type === "ssh" ? (
+                    <button
+                      type="button"
+                      className="btn-compact terminal-btn terminal-cta"
+                      onClick={() => openWebShell({ id: running!.id, title: running!.set_name || running!.challenge_name })}
+                    >
+                    <TerminalSquare size={15} /> {t("open_terminal")}
+                    </button>
+                  ) : null}
                   {connect.length > 0 ? (
                     <div className="connect-panel">
                       <div className="small-text connect-panel-label">{t("connection")}</div>

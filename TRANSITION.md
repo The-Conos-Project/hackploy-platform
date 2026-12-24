@@ -20,7 +20,7 @@ Do these **in order**. Do not skip ahead to Docker labs before auth + store.
 2. Keep `/etc/hackploy` paths for installer compatibility.  
 3. Ship semver + `/health` from day one (already in phase 0).  
 4. Freeze feature work on 1.x except critical bugs.  
-5. **UI: no hype** — plain copy only; title is **Hackploy** (no “2.0” beside it); Conos logo; Google Sans (UI) + Google Sans Code (inputs/code). See `.cursor/rules/hackploy-ui.mdc`.
+5. **UI: no hype** — plain copy only; title is **Hackploy** (no “2.0” beside it); Conos logo; Space Grotesk (UI) + JetBrains Mono (inputs/code/buttons). See `.cursor/rules/hackploy-ui.mdc`.
 
 ## Shipped after phase checklist
 

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Droplets, Flag, Trophy, UserRound } from "lucide-react";
+import { Award, Droplets, Flag, Trophy } from "lucide-react";
 import { api, type PublicProfile } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { CoverBanner, SeedAvatar } from "@/components/CoverBanner";
 import { useI18n } from "@/i18n";
 import { Shell } from "@/components/Shell";
 
@@ -36,61 +37,62 @@ export function ProfilePage() {
   ) : !profile ? (
     <p className="muted">{t("loading")}</p>
   ) : (
-    <section className="card panel-fill profile-card">
-      <div className="profile-hero">
-        <div className="profile-avatar" aria-hidden>
-          <UserRound size={36} className="profile-avatar-icon" strokeWidth={1.6} />
+    <div className="pf">
+      <section className="pf-head">
+        <CoverBanner seed={`user:${profile.username}`} height={190} />
+        <div className="pf-id">
+          <div className="pf-avatar">
+            <SeedAvatar seed={`user:${profile.username}`} size={104} />
+          </div>
+          <div className="pf-name">
+            <div className="profile-name-row">
+              <h1 style={{ margin: 0 }}>{profile.username}</h1>
+              <span className={`role-pill role-${profileRole}`}>{roleLabel}</span>
+            </div>
+            <code className="font-mono pf-path">{profile.path || `/u/${profile.username}`}</code>
+          </div>
         </div>
-        <div className="profile-hero-text">
-          <div className="profile-name-row">
-            <h1 style={{ margin: 0 }}>{profile.username}</h1>
-            <span className={`role-pill role-${profileRole}`}>{roleLabel}</span>
-          </div>
-          <div className="profile-id-row">
-            <span className="small-text">{t("username")}</span>
-            <code className="font-mono profile-id-value">{profile.username}</code>
-          </div>
+      </section>
+
+      <div className="pf-stats">
+        <div className="pf-stat">
+          <Trophy size={20} />
+          <div className="pf-stat-value font-mono">{profile.points ?? 0}</div>
+          <div className="small-text">{t("points")}</div>
+        </div>
+        <div className="pf-stat">
+          <Flag size={20} />
+          <div className="pf-stat-value font-mono">{profile.solved ?? 0}</div>
+          <div className="small-text">{t("challenges_solved")}</div>
+        </div>
+        <div className="pf-stat">
+          <Droplets size={20} />
+          <div className="pf-stat-value font-mono">{profile.first_bloods ?? 0}</div>
+          <div className="small-text">{t("first_bloods")}</div>
+        </div>
+        <div className="pf-stat">
+          <Award size={20} />
+          <div className="pf-stat-value font-mono">{profile.awards?.length ?? 0}</div>
+          <div className="small-text">{t("awards")}</div>
         </div>
       </div>
 
-      <div className="profile-stats">
-        <div className="profile-stat">
-          <Trophy size={18} />
-          <div>
-            <div className="profile-stat-value font-mono">{profile.points ?? 0}</div>
-            <div className="small-text">{t("points")}</div>
-          </div>
-        </div>
-        <div className="profile-stat">
-          <Flag size={18} />
-          <div>
-            <div className="profile-stat-value font-mono">{profile.solved ?? 0}</div>
-            <div className="small-text">{t("challenges_solved")}</div>
-          </div>
-        </div>
-        <div className="profile-stat">
-          <Droplets size={18} />
-          <div>
-            <div className="profile-stat-value font-mono">{profile.first_bloods ?? 0}</div>
-            <div className="small-text">{t("first_bloods")}</div>
-          </div>
-        </div>
-      </div>
-
-      {(profile.awards?.length ?? 0) > 0 ? (
-        <div style={{ marginTop: 18 }}>
-          <strong>{t("awards")}</strong>
-          <ul className="awards-list">
+      <section className="card pf-section">
+        <div className="section-label">{"// "}{t("awards")}</div>
+        {(profile.awards?.length ?? 0) > 0 ? (
+          <ul className="pf-awards">
             {profile.awards!.map((a) => (
               <li key={a.id}>
-                <Trophy size={14} />
+                <Trophy size={16} />
                 <span>{a.label || a.kind}</span>
               </li>
             ))}
           </ul>
-        </div>
-      ) : null}
-    </section>
+        ) : (
+          <p className="muted" style={{ margin: 0 }}>{t("no_awards")}</p>
+        )}
+      </section>
+    </div>
   );
 
   if (user) {

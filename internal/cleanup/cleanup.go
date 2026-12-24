@@ -15,6 +15,9 @@ func StartExpiredLabs(st *store.Store, every time.Duration) {
 		every = time.Minute
 	}
 	go func() {
+		// Run once at startup so labs that expired while the server was down
+		// are not shown as running until the first tick.
+		reap(st)
 		t := time.NewTicker(every)
 		defer t.Stop()
 		for range t.C {

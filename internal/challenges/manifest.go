@@ -16,6 +16,9 @@ type Manifest struct {
 	DisplayName string          `json:"display_name"`
 	Description string          `json:"description"`
 	Credentials map[string]any  `json:"credentials"`
+	// DynamicFlags: lab binaries print per-instance flags derived from
+	// HACKPLOY_FLAG_SALT (see ctf-challenges tools/hpflag.h).
+	DynamicFlags bool `json:"dynamic_flags"`
 	Flags       []FlagSpec      `json:"flags"`
 	Challenges  []ChallengeSpec `json:"challenges"`
 }

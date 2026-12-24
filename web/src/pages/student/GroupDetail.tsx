@@ -12,6 +12,7 @@ import {
   solvedCount,
 } from "@/lib/challengeMeta";
 import { useAuth } from "@/lib/auth";
+import { CoverBanner } from "@/components/CoverBanner";
 import { useI18n } from "@/i18n";
 import { Shell } from "@/components/Shell";
 import { PageTabs } from "@/components/PageTabs";
@@ -142,6 +143,9 @@ export function StudentGroupDetailPage() {
         </section>
       ) : (
         <>
+          <div className="page-cover">
+            <CoverBanner seed={group.id} height={150} />
+          </div>
           <div className="group-hero">
             <h1 style={{ margin: 0 }}>{group.name}</h1>
             <p className="muted" style={{ margin: "6px 0 0" }}>
@@ -335,7 +339,7 @@ export function StudentGroupDetailPage() {
                       <strong className="font-mono">
                         {(() => {
                           const idx = board.findIndex((r) => r.user_id === user?.id);
-                          return idx >= 0 ? `#${idx + 1}` : "—";
+                          return idx >= 0 ? `#${idx + 1}` : "-";
                         })()}
                       </strong>
                     </div>

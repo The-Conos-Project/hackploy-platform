@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
 import { Plus, Swords, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { api, type Competition } from "@/lib/api";
 import { useI18n } from "@/i18n";
+import { CompetitionTile } from "@/components/CompetitionTile";
 import { Shell } from "@/components/Shell";
 
 export function AdminCompetitionsPage() {
@@ -89,28 +89,23 @@ export function AdminCompetitionsPage() {
         <div className="tile-panel panel-fill">
           <div className="tile-grid">
             {list.map((c) => (
-              <div key={c.id} className="tile-card" style={{ position: "relative" }}>
-                <Link to={`/admin/competitions/${c.id}`} className="tile-link" style={{ display: "block" }}>
-                  <div className="row" style={{ marginBottom: 8 }}>
-                    <Swords size={18} />
-                    <strong>{c.name}</strong>
-                  </div>
-                  <div className="tile-meta">
-                    <span className="status-badge">{c.status}</span>
-                    <code className="font-mono small-text">{c.join_code}</code>
-                  </div>
-                </Link>
-                <button
-                  type="button"
-                  className="icon-action danger"
-                  style={{ position: "absolute", top: 10, right: 10 }}
-                  disabled={busy}
-                  title={t("delete")}
-                  onClick={() => void onDelete(c.id)}
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
+              <CompetitionTile
+                key={c.id}
+                comp={c}
+                to={`/admin/competitions/${c.id}`}
+                showCode
+                action={
+                  <button
+                    type="button"
+                    className="icon-action danger"
+                    disabled={busy}
+                    title={t("delete")}
+                    onClick={() => void onDelete(c.id)}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                }
+              />
             ))}
           </div>
         </div>

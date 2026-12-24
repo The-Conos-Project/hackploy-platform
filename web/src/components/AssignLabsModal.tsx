@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ChevronDown, Layers, Search } from "lucide-react";
 import type { Challenge } from "@/lib/api";
 import { useI18n } from "@/i18n";
+import { buildStatusKey } from "@/lib/buildStatus";
 import { setName } from "@/lib/challengeMeta";
 import { Checkbox } from "./Checkbox";
 
@@ -230,7 +231,7 @@ export function AssignLabsModal({
                               <span
                                 className={`status-badge status-${ch.build_status === "ready" ? "success" : ch.build_status === "failed" ? "failed" : "building"}`}
                               >
-                                {ch.build_status}
+                                {buildStatusKey(ch.build_status) ? t(buildStatusKey(ch.build_status)!) : ch.build_status}
                               </span>
                             </li>
                           );

@@ -13,7 +13,7 @@ const sessionKey ctxKey = 1
 
 func (s *Server) requireSession(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		sess, err := s.sessions.FromRequest(r)
+		sess, err := s.session(r)
 		if err != nil {
 			writeErr(w, http.StatusUnauthorized, "not signed in")
 			return
@@ -25,7 +25,7 @@ func (s *Server) requireSession(next http.Handler) http.Handler {
 
 func (s *Server) requireAdmin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		sess, err := s.sessions.FromRequest(r)
+		sess, err := s.session(r)
 		if err != nil || sess.Role != auth.RoleAdmin {
 			writeErr(w, http.StatusForbidden, "admin required")
 			return

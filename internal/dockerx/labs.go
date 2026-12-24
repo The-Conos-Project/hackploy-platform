@@ -21,6 +21,8 @@ type StartRequest struct {
 	ChallengeName string
 	SetName       string
 	TimeoutSec    int
+	// FlagSalt is passed as HACKPLOY_FLAG_SALT for sets with per-lab flags.
+	FlagSalt string
 }
 
 type RunningLab struct {
@@ -38,7 +40,7 @@ func StartLab(ctx context.Context, req StartRequest) (*RunningLab, error) {
 	if req.Username == "" || req.Password == "" {
 		return nil, fmt.Errorf("challenge credentials missing")
 	}
-	if err := EnsureNetwork(ctx); err != nil {
+	if err := EnsureLabNetwork(ctx); err != nil {
 		return nil, err
 	}
 
@@ -81,9 +83,21 @@ func StartLab(ctx context.Context, req StartRequest) (*RunningLab, error) {
 	args := []string{
 		"run", "-d",
 		"--name", name,
-		"--network", NetworkName,
+		"--network", LabNetworkName,
 		"--memory", "512m",
+		"--memory-swap", "512m",
 		"--cpus", "0.5",
+		// A fork bomb in one lab must not take down the host.
+		"--pids-limit", "256",
+		// Drop capabilities student labs never need (raw sockets let one lab
+		// spoof/sniff the bridge; mknod/setfcap/setpcap/net_admin are escape aids).
+		"--cap-drop", "NET_RAW",
+		"--cap-drop", "MKNOD",
+		"--cap-drop", "SETFCAP",
+		"--cap-drop", "SETPCAP",
+		"--cap-drop", "AUDIT_CONTROL",
+		"--cap-drop", "SYS_ADMIN",
+		"--cap-drop", "NET_ADMIN",
 		"-p", fmt.Sprintf("0.0.0.0::%d", internalPort),
 		"-e", "CTF_USER=" + req.Username,
 		"-e", "CTF_PASSWORD=" + req.Password,
@@ -93,6 +107,9 @@ func StartLab(ctx context.Context, req StartRequest) (*RunningLab, error) {
 		"--label", "hackploy.challenge_id=" + req.ChallengeID,
 		"--label", "hackploy.user_id=" + req.UserID,
 		"--label", "hackploy.image=" + imageRef,
+	}
+	if req.FlagSalt != "" {
+		args = append(args, "-e", "HACKPLOY_FLAG_SALT="+req.FlagSalt)
 	}
 	if req.ChallengeName != "" && req.ChallengeName != req.SetName {
 		args = append(args, "-e", "CHALLENGE_NAME="+req.ChallengeName)
@@ -126,6 +143,16 @@ func StartLab(ctx context.Context, req StartRequest) (*RunningLab, error) {
 		return nil, fmt.Errorf("docker did not publish a host port")
 	}
 
+	// Apply the per-lab password inside the container. Works for any image that
+	// ships chpasswd, so older packs that bake a fixed password are covered too.
+	password := req.Password
+	if req.Username != "" && req.Password != "" {
+		if err := SetPassword(ctx, containerID, req.Username, req.Password); err != nil {
+			_ = StopLab(ctx, containerID)
+			return nil, fmt.Errorf("could not set lab password: %w", err)
+		}
+	}
+
 	timeout := req.TimeoutSec
 	if timeout <= 0 {
 		timeout = 7200
@@ -142,8 +169,29 @@ func StartLab(ctx context.Context, req StartRequest) (*RunningLab, error) {
 		Connection:    conn,
 		ExpiresAt:     time.Now().UTC().Add(time.Duration(timeout) * time.Second),
 		Username:      req.Username,
-		Password:      req.Password,
+		Password:      password,
 	}, nil
+}
+
+// SetPassword runs chpasswd as root inside the container. The secret goes
+// over stdin, never argv, so it does not show up in `ps`.
+func SetPassword(ctx context.Context, containerID, username, password string) error {
+	if strings.ContainsAny(username, ":\n") || strings.ContainsAny(password, "\n") {
+		return fmt.Errorf("invalid credentials")
+	}
+	var lastErr error
+	// sshd images can take a moment before the exec endpoint is ready.
+	for i := 0; i < 10; i++ {
+		cmd := exec.CommandContext(ctx, "docker", "exec", "-i", "-u", "root", containerID, "chpasswd")
+		cmd.Stdin = strings.NewReader(username + ":" + password + "\n")
+		out, err := cmd.CombinedOutput()
+		if err == nil {
+			return nil
+		}
+		lastErr = fmt.Errorf("%w (%s)", err, strings.TrimSpace(string(out)))
+		time.Sleep(300 * time.Millisecond)
+	}
+	return lastErr
 }
 
 func StopLab(ctx context.Context, containerID string) error {

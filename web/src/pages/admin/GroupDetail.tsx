@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ChevronRight, Droplets, Layers, Plus, Trash2, UserRound } from "lucide-react";
+import { ChevronRight, Droplets, Flag, Layers, Plus, Trash2, Trophy, UserRound, UsersRound } from "lucide-react";
 import { toast } from "sonner";
 import { api, type Challenge, type Group, type GroupAssignment } from "@/lib/api";
 import { getGroup, listChallenges, listUsers } from "@/lib/platform";
 import { challengePoints } from "@/lib/challengeMeta";
+import { CoverBanner, SeedAvatar } from "@/components/CoverBanner";
 import { useI18n } from "@/i18n";
 import { Shell } from "@/components/Shell";
 import { PageTabs } from "@/components/PageTabs";
@@ -120,6 +121,10 @@ export function AdminGroupDetailPage() {
     }
   };
 
+  const totalTasks = assignments.reduce((n, a) => n + a.challenge_ids.length, 0);
+  const totalSolves = board.reduce((n, r) => n + r.solved, 0);
+  const leader = board.length > 0 && board[0].points > 0 ? board[0] : null;
+
   return (
     <Shell role="admin">
       <p className="small-text" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
@@ -138,11 +143,16 @@ export function AdminGroupDetailPage() {
         </section>
       ) : (
         <>
-          <div className="page-head">
-            <div>
-              <h1 style={{ margin: 0 }}>{group.name}</h1>
-              <div className="group-id-row">
-                <span className="small-text">{t("join_code")}</span>
+          <section className="pf-head gd-head">
+            <CoverBanner seed={group.id} height={180} />
+            <div className="pf-id">
+              <div className="pf-avatar">
+                <SeedAvatar seed={group.id} size={96} />
+              </div>
+              <div className="pf-name">
+                <h1 style={{ margin: 0 }}>{group.name}</h1>
+                <div className="group-id-row">
+                  <span className="small-text">{t("join_code")}</span>
                 <code
                   className="font-mono group-id-value code-copy"
                   title={t("copy")}
@@ -164,23 +174,52 @@ export function AdminGroupDetailPage() {
                 >
                   {group.join_code}
                 </code>
-                <span className="group-id-sep" aria-hidden />
-                <span className="small-text">
-                  {members.length} {t("students_count")}
-                </span>
+                </div>
               </div>
+              <button
+                type="button"
+                className="btn-compact gd-action"
+                onClick={() => setAssignOpen(true)}
+              >
+                <Plus size={16} /> {t("assign_new")}
+              </button>
             </div>
-            <button
-              type="button"
-              className="btn-compact"
-              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-              onClick={() => setAssignOpen(true)}
-            >
-              <Plus size={16} /> {t("assign_new")}
-            </button>
+          </section>
+
+          <div className="pf-stats gd-stats">
+            <div className="pf-stat">
+              <UsersRound size={20} />
+              <div className="pf-stat-value font-mono">{members.length}</div>
+              <div className="small-text">{t("gd_students")}</div>
+            </div>
+            <div className="pf-stat">
+              <Layers size={20} />
+              <div className="pf-stat-value font-mono">
+                {assignments.length}
+                <span className="ov-stat-of">/ {totalTasks} {t("challenges_count")}</span>
+              </div>
+              <div className="small-text">{t("sets")}</div>
+            </div>
+            <div className="pf-stat">
+              <Flag size={20} />
+              <div className="pf-stat-value font-mono">{totalSolves}</div>
+              <div className="small-text">{t("gd_solves")}</div>
+            </div>
+            <div className="pf-stat">
+              <Trophy size={20} />
+              {leader ? (
+                <Link to={`/u/${leader.username}`} className="gd-leader">
+                  <SeedAvatar seed={`user:${leader.username}`} size={30} />
+                  <span className="font-mono">{leader.username}</span>
+                </Link>
+              ) : (
+                <div className="pf-stat-value font-mono">-</div>
+              )}
+              <div className="small-text">{t("gd_leader")}</div>
+            </div>
           </div>
 
-          <section className="card panel-fill body-with-tabs">
+          <section className="card body-with-tabs">
             <PageTabs tabs={tabs} active={tab} onChange={setTab} />
 
             {tab === "assignments" ? (
@@ -268,7 +307,8 @@ export function AdminGroupDetailPage() {
                     {board.map((row, i) => (
                       <div key={row.user_id} className="set-board-row">
                         <span className="font-mono">{i + 1}</span>
-                        <span>
+                        <span className="gd-user">
+                          <SeedAvatar seed={`user:${row.username}`} size={26} />
                           <strong>{row.username}</strong>
                           {row.first_bloods > 0 ? (
                             <span className="fb-tag">
@@ -296,21 +336,19 @@ export function AdminGroupDetailPage() {
                     </p>
                   </div>
                 ) : (
-                  <ul className="member-list">
+                  <div className="gd-members">
                     {members.map((m) => (
-                      <li key={m.id}>
-                        <Link to={m.path} className="member-row">
-                          <span className="member-avatar" aria-hidden>
-                            <UserRound size={16} />
-                          </span>
-                          <span>
-                            <strong>{m.username}</strong>
-                          </span>
-                          <code className="small-text font-mono">{m.username}</code>
-                        </Link>
-                      </li>
+                      <Link key={m.id} to={m.path} className="tile-card tile-link user-tile">
+                        <SeedAvatar seed={`user:${m.username}`} size={42} />
+                        <div>
+                          <strong>{m.username}</strong>
+                          <div className="small-text">
+                            {(board.find((r) => r.username === m.username)?.points ?? 0)} {t("points")}
+                          </div>
+                        </div>
+                      </Link>
                     ))}
-                  </ul>
+                  </div>
                 )}
               </div>
             ) : null}
