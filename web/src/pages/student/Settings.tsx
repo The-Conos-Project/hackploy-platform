@@ -63,7 +63,7 @@ export function StudentSettingsPage() {
           </section>
 
           <section className="card settings-card">
-            <div className="section-label">{"// "}{t("nav_password")}</div>
+            <div className="section-label">{t("nav_password")}</div>
             <p className="muted" style={{ marginTop: 6 }}>{t("password_body")}</p>
             <form onSubmit={(e) => void onSavePassword(e)} className="settings-form">
               <label className="small-text">{t("current_password")}</label>

@@ -2,16 +2,13 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "@/i18n";
 import type { Lang } from "@/i18n/messages";
+import { Flag } from "./Flag";
 
 const LABELS: Record<Lang, string> = {
   uz: "Oʻzbekcha",
   en: "English",
 };
 
-const FLAGS: Record<Lang, string> = {
-  uz: "🇺🇿",
-  en: "🇬🇧",
-};
 
 type Pos = { top?: number; bottom?: number; left?: number; right?: number };
 
@@ -100,7 +97,7 @@ export function LangSwitch({
         onClick={() => setOpen((v) => !v)}
       >
         <span className="lang-flag" aria-hidden>
-          {FLAGS[lang]}
+          <Flag lang={lang} />
         </span>
       </button>
       {open && pos
@@ -130,7 +127,7 @@ export function LangSwitch({
                     }}
                   >
                     <span className="lang-flag" aria-hidden>
-                      {FLAGS[code]}
+                      <Flag lang={code} />
                     </span>
                     <span>{LABELS[code]}</span>
                   </button>

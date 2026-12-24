@@ -7,15 +7,15 @@
  * the body diagonal with an orthographic camera so it always reads as the
  * logo. The view angle never rotates.
  *
- * - variant "conos":    the logo cube, no floor. In a loop its right side
- *                       edge's small cubes fly out so the shape becomes a "C",
- *                       they drop
- *                       back in on top of each other, and a larger cube frame
- *                       links around it. Signal pulses run along the edges.
+ * - variant "conos":    the logo cube, no floor. Signal pulses run along
+ *                       the edges and the cube floats gently.
  * - variant "hackploy": the logo cube as the server (no floor grid). Around it
  *                       labs start as stacks of cubes dropping onto each
  *                       other, turn green while running (packets run along
  *                       the floor paths), then clear and start again.
+ *
+ * Hovering the cubes knocks the ones under the pointer out of place; they
+ * settle back on their own. The scene never follows the pointer.
  *
  * Colours come from the page's CSS variables (--foreground, --muted-foreground,
  * --signal, --card, --background) and follow theme changes. Pauses
@@ -71,22 +71,21 @@ export async function mountLogoScene(
   const scene = new THREE.Scene();
   // Orthographic, fixed angle along the body diagonal: the cube projects to
   // the flat Conos logo and the view direction never changes.
-  const viewHeight = variant === "hackploy" ? 15 : 9.2;
+  const viewHeight = variant === "hackploy" ? 15.6 : 10.4;
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
   const camDir = new THREE.Vector3(1, 1, 1).normalize();
   const camDist = 40;
   const lookAt = new THREE.Vector3(0, variant === "hackploy" ? 1.6 : 0, 0);
   const screenRight = new THREE.Vector3(1, 0, -1).normalize();
-  const up = new THREE.Vector3(0, 1, 0);
 
   // ---- materials ----
+  const raycaster = new THREE.Raycaster();
   const faceMat = new THREE.MeshStandardMaterial({ metalness: 0.1, roughness: 0.55 });
   const glowFace = new THREE.MeshStandardMaterial({ metalness: 0.1, roughness: 0.5 });
   const edgeMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.85 });
   const glowEdge = new THREE.LineBasicMaterial({ transparent: true, opacity: 1 });
   const mutedLine = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.2 });
   const pathLine = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.55 });
-  const shellLine = new THREE.LineBasicMaterial({ transparent: true, opacity: 0 });
   const packetMat = new THREE.MeshBasicMaterial();
   const dotMat = new THREE.PointsMaterial({
     size: 0.06,
@@ -119,7 +118,6 @@ export async function mountLogoScene(
     glowEdge.color.copy(signal);
     mutedLine.color.copy(muted);
     pathLine.color.copy(signal);
-    shellLine.color.copy(signal);
     packetMat.color.copy(signal);
     dotMat.color.copy(muted);
     ambient.intensity = dark ? 0.9 : 1.6;
@@ -137,6 +135,13 @@ export async function mountLogoScene(
 
   type Cube = { g: ThreeNS.Group; mesh: ThreeNS.Mesh; line: ThreeNS.LineSegments; size: number };
 
+  // Hover disorder: every cube can be knocked out of place. The offset goes on
+  // the cube's children, so animations that move the cube itself keep working.
+  type Disorder = { cube: Cube; amt: number; dir: ThreeNS.Vector3; spin: ThreeNS.Vector3 };
+  const disorder: Disorder[] = [];
+  const meshToDisorder = new Map<ThreeNS.Object3D, Disorder>();
+  const jitter = rng(31);
+
   function makeCube(size: number): Cube {
     const g = new THREE.Group();
     const mesh = new THREE.Mesh(unitBox, faceMat);
@@ -145,7 +150,11 @@ export async function mountLogoScene(
     line.scale.setScalar(1.002);
     g.add(mesh, line);
     g.scale.setScalar(size);
-    return { g, mesh, line, size };
+    const cube = { g, mesh, line, size };
+    const d: Disorder = { cube, amt: 0, dir: new THREE.Vector3(), spin: new THREE.Vector3() };
+    disorder.push(d);
+    meshToDisorder.set(mesh, d);
+    return cube;
   }
   function setGlow(c: Cube, on: boolean) {
     c.mesh.material = on ? glowFace : faceMat;
@@ -219,47 +228,9 @@ export async function mountLogoScene(
     const logo = buildLogoCube(half);
     root.add(logo.group);
 
-    // A larger cube frame that links around the logo while it re-forms.
-    const shellSize = half * 2 + 2.2;
-    const shell = new THREE.LineSegments(unitEdges, shellLine);
-    shell.scale.setScalar(shellSize);
-    root.add(shell);
-
-    // Only the small cubes of the right vertical edge (corners stay):
-    // taking them out opens the hexagon into a "C".
-    const right = logo.parts.filter((p) => p.sx > 0.99 && p.size < 0.6).sort((a, b) => b.home.y - a.home.y);
-    right.forEach((p, i) => (p.order = i));
-    const n = Math.max(right.length - 1, 1);
-
-    const CYCLE = 13;
     ticks.push((t) => {
-      const c = t % CYCLE;
       logo.pulses(t);
-      // 0–3.5 logo · 3.5–5.3 right side flies out · 5.3–7.6 "C" ·
-      // 7.6–10 cubes drop back in, stacking · 10–13 logo inside the frame.
-      for (const p of right) {
-        p.g.position.copy(p.home);
-        p.g.scale.setScalar(p.size);
-        const k = p.order / n;
-        if (c >= 3.5 && c < 5.3) {
-          const q = ease((c - 3.5 - k * 0.6) / 0.9);
-          p.g.position.addScaledVector(screenRight, q * 2.4);
-          p.g.scale.setScalar(p.size * (1 - q));
-        } else if (c >= 5.3 && c < 7.6) {
-          p.g.scale.setScalar(0);
-        } else if (c >= 7.6 && c < 10) {
-          // Last out, first back: they fall onto the ones already placed.
-          const q = ease((c - 7.6 - (1 - k) * 1.3) / 0.7);
-          p.g.position.addScaledVector(up, (1 - q) * 5);
-          p.g.scale.setScalar(p.size * q);
-        }
-      }
-      const shellIn = ease((c - 8.6) / 1.2) * (1 - ease((c - 12.2) / 0.8));
-      shellLine.opacity = shellIn * 0.75;
-      shell.scale.setScalar(shellSize * (1.15 - 0.15 * shellIn));
-      shell.visible = shellIn > 0.01;
       logo.group.position.y = Math.sin(t * 0.6) * 0.08;
-      shell.position.y = logo.group.position.y;
     });
   } else {
     // The server: the logo cube in the middle of the floor.
@@ -361,23 +332,69 @@ export async function mountLogoScene(
   }
   resize();
 
-  // ---- pointer: slight parallax shift (the view angle never changes) ----
-  const target = { x: 0, y: 0 };
-  const cur = { x: 0, y: 0 };
-  function onPointer(e: PointerEvent) {
-    const r = container.getBoundingClientRect();
-    target.x = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / Math.max(r.width, 1)));
-    target.y = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / Math.max(r.height, 1)));
-  }
   camera.position.copy(lookAt).addScaledVector(camDir, camDist);
   camera.lookAt(lookAt);
   camera.updateMatrixWorld();
-  const camRight = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
-  const camUp = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
-  function parallax() {
-    cur.x += (target.x - cur.x) * 0.05;
-    cur.y += (target.y - cur.y) * 0.05;
-    root.position.copy(camRight).multiplyScalar(cur.x * 0.25).addScaledVector(camUp, -cur.y * 0.2);
+
+  // ---- pointer: hover knocks cubes out of order (the scene never moves) ----
+  const pointer = new THREE.Vector2();
+  let pointerDirty = false;
+  function onPointer(e: PointerEvent) {
+    const r = canvas.getBoundingClientRect();
+    const x = (e.clientX - r.left) / Math.max(r.width, 1);
+    const y = (e.clientY - r.top) / Math.max(r.height, 1);
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    pointer.set(x * 2 - 1, -(y * 2 - 1));
+    pointerDirty = true;
+  }
+  const hitPoint = new THREE.Vector3();
+  const tmp = new THREE.Vector3();
+  function hover() {
+    if (!pointerDirty) return;
+    pointerDirty = false;
+    raycaster.setFromCamera(pointer, camera);
+    const targets = disorder.filter((d) => d.cube.g.visible && d.cube.g.scale.x > 0.01).map((d) => d.cube.mesh);
+    const hit = raycaster.intersectObjects(targets, false)[0];
+    if (!hit) return;
+    hitPoint.copy(hit.point);
+    const radius = 1.5;
+    for (const d of disorder) {
+      if (d.cube.g.scale.x <= 0.01) continue;
+      const dist = d.cube.g.getWorldPosition(tmp).distanceTo(hitPoint);
+      if (dist > radius) continue;
+      const force = 1 - dist / radius;
+      if (d.amt < 0.15) {
+        d.dir.set(jitter() - 0.5, jitter() - 0.5, jitter() - 0.5).normalize();
+        d.spin.set(jitter() - 0.5, jitter() - 0.5, jitter() - 0.5);
+      }
+      d.amt = Math.max(d.amt, force);
+    }
+  }
+  let lastT = 0;
+  function settle(t: number) {
+    const dt = Math.min(0.1, Math.max(0, t - lastT));
+    lastT = t;
+    const k = Math.exp(-dt * 2.2);
+    for (const d of disorder) {
+      if (d.amt < 0.002) {
+        if (d.amt !== 0) {
+          d.amt = 0;
+          d.cube.mesh.position.set(0, 0, 0);
+          d.cube.mesh.rotation.set(0, 0, 0);
+          d.cube.line.position.set(0, 0, 0);
+          d.cube.line.rotation.set(0, 0, 0);
+        }
+        continue;
+      }
+      d.amt *= k;
+      // Offset in world units, converted to the cube's scaled local space.
+      const a = d.amt * d.amt;
+      const off = (a * 0.7) / d.cube.size;
+      for (const o of [d.cube.mesh, d.cube.line]) {
+        o.position.copy(d.dir).multiplyScalar(off);
+        o.rotation.set(d.spin.x * a * 1.6, d.spin.y * a * 1.6, d.spin.z * a * 1.6);
+      }
+    }
   }
 
   // ---- loop ----
@@ -388,7 +405,8 @@ export async function mountLogoScene(
 
   function frame(now: number) {
     const t = (now - start) / 1000;
-    parallax();
+    hover();
+    settle(t);
     dots.rotation.y = t * 0.02;
     for (const tick of ticks) tick(t);
     renderer.render(scene, camera);
@@ -437,7 +455,7 @@ export async function mountLogoScene(
     document.removeEventListener("visibilitychange", wake);
     window.removeEventListener("pointermove", onPointer);
     for (const d of disposables) d.dispose();
-    for (const m of [faceMat, glowFace, edgeMat, glowEdge, mutedLine, pathLine, shellLine, packetMat, dotMat]) m.dispose();
+    for (const m of [faceMat, glowFace, edgeMat, glowEdge, mutedLine, pathLine, packetMat, dotMat]) m.dispose();
     renderer.dispose();
     canvas.remove();
   };

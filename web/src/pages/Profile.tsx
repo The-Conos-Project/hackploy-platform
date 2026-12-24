@@ -78,7 +78,7 @@ export function ProfilePage() {
       </div>
 
       <section className="card pf-section">
-        <div className="section-label">{"// "}{t("awards")}</div>
+        <div className="section-label">{t("awards")}</div>
         {(profile.awards?.length ?? 0) > 0 ? (
           <ul className="pf-awards">
             {profile.awards!.map((a) => (

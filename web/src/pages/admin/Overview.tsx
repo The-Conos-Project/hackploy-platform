@@ -204,7 +204,7 @@ export function AdminOverviewPage() {
       </div>
 
       <section className="card section-block">
-        <div className="section-label" style={{ marginBottom: 14 }}>{"// "}{t("system_resources")}</div>
+        <div className="section-label" style={{ marginBottom: 14 }}>{t("system_resources")}</div>
         <div className="metrics-layout">
           <div className="gauge-row">
             <Gauge

@@ -23,9 +23,9 @@ export function LandingPage() {
     <div className="landing">
       <header className="landing-topbar">
         <div className="landing-topbar-inner">
-          <nav className="landing-nav font-mono" aria-label="sections">
-            <a href="#steps">./{t("landing_nav_steps")}</a>
-            <a href="#platform">./{t("landing_features_label")}</a>
+          <nav className="landing-nav" aria-label="sections">
+            <a href="#steps">{t("landing_nav_steps")}</a>
+            <a href="#platform">{t("landing_features_label")}</a>
           </nav>
           <BrandMark />
           <div className="landing-actions">
@@ -45,7 +45,7 @@ export function LandingPage() {
       <section className="landing-hero">
         <CubeHeroStage word="Hackploy" variant="hackploy" />
         <div className="landing-hero-copy">
-          <div className="section-label">// {t("landing_label")}</div>
+          <div className="section-label">{t("landing_label")}</div>
           <p>{t("landing_body")}</p>
           <div className="landing-actions">
             <Link to="/sign-up">
@@ -63,7 +63,7 @@ export function LandingPage() {
       </section>
 
       <section className="landing-section" id="steps">
-        <div className="section-label">[01] // {t("landing_steps_label")}</div>
+        <div className="section-label"><b>01</b>{t("landing_steps_label")}</div>
         <h2>{t("landing_steps_title")}</h2>
         <div className="landing-steps">
           {steps.map((s, i) => (
@@ -77,7 +77,7 @@ export function LandingPage() {
       </section>
 
       <section className="landing-section" id="platform">
-        <div className="section-label">[02] // {t("landing_features_label")}</div>
+        <div className="section-label"><b>02</b>{t("landing_features_label")}</div>
         <div className="landing-features">
           {features.map((f) => (
             <div key={f.title} className="landing-feature">
