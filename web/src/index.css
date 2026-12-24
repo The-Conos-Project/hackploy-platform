@@ -2275,13 +2275,13 @@ button.btn-compact.danger:hover,
 .role-pill.role-admin {
   border-color: color-mix(in oklab, #93c5fd 40%, var(--border));
   color: #bfdbfe;
-  background: color-mix(in oklab, #3b82f6 12%, transparent);
+  background: color-mix(in oklab, #3b82f6 14%, var(--card));
 }
 
 .role-pill.role-student {
   border-color: color-mix(in oklab, #34d399 35%, var(--border));
   color: #a7f3d0;
-  background: color-mix(in oklab, #34d399 10%, transparent);
+  background: color-mix(in oklab, #34d399 12%, var(--card));
 }
 
 .profile-id-row {
