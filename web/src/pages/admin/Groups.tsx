@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { toastLoadError } from "@/lib/loadError";
 import { Plus, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { api, type Group } from "@/lib/api";
@@ -23,7 +24,7 @@ export function AdminGroupsPage() {
     let alive = true;
     setLoading(true);
     void load()
-      .catch((cause) => toast.error(cause instanceof Error ? cause.message : "load failed"))
+      .catch((cause) => toastLoadError(cause, t))
       .finally(() => {
         if (alive) setLoading(false);
       });
@@ -76,6 +77,7 @@ export function AdminGroupsPage() {
             <p className="muted" style={{ margin: 0 }}>
               {t("no_groups")}
             </p>
+            <p className="empty-hint">{t("no_groups_admin_hint")}</p>
           </div>
         </section>
       ) : (

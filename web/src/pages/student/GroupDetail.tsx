@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import { toastLoadError } from "@/lib/loadError";
 import { Link, useParams } from "react-router-dom";
 import { ChevronRight, Droplets, Flag, Layers, Trophy, UserRound } from "lucide-react";
-import { toast } from "sonner";
 import { api, type Challenge, type Group, type GroupAssignment, type LabInstance } from "@/lib/api";
 import { getGroup, listChallenges } from "@/lib/platform";
 import {
@@ -69,7 +69,7 @@ export function StudentGroupDetailPage() {
       } catch (cause) {
         if (!alive) return;
         setNotFound(true);
-        toast.error(cause instanceof Error ? cause.message : "load failed");
+        toastLoadError(cause, t);
       } finally {
         if (alive) setLoading(false);
       }

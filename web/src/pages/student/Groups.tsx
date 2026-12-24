@@ -1,4 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { toastLoadError } from "@/lib/loadError";
+import { Users } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
 import { toast } from "sonner";
 import { api, type Group } from "@/lib/api";
 import { useI18n } from "@/i18n";
@@ -22,7 +25,7 @@ export function StudentGroupsPage() {
     let alive = true;
     setLoading(true);
     void load()
-      .catch((cause) => toast.error(cause instanceof Error ? cause.message : "load failed"))
+      .catch((cause) => toastLoadError(cause, t))
       .finally(() => {
         if (alive) setLoading(false);
       });
@@ -56,7 +59,7 @@ export function StudentGroupsPage() {
             {t("groups_student_body")}
           </p>
         </div>
-        <button type="button" className="btn-compact" onClick={() => setJoinOpen(true)}>
+        <button type="button" onClick={() => setJoinOpen(true)}>
           {t("join_group")}
         </button>
       </div>
@@ -64,14 +67,17 @@ export function StudentGroupsPage() {
       {loading ? (
         <p className="muted">{t("loading")}</p>
       ) : groups.length === 0 ? (
-        <section className="empty-state card panel-fill">
-          <p className="muted" style={{ margin: 0 }}>
-            {t("no_groups")}
-          </p>
-          <button type="button" className="secondary btn-compact" onClick={() => setJoinOpen(true)}>
-            {t("join_group")}
-          </button>
-        </section>
+        <EmptyState
+          fill
+          icon={Users}
+          title={t("no_groups")}
+          hint={t("no_groups_hint")}
+          action={
+            <button type="button" onClick={() => setJoinOpen(true)}>
+              {t("join_group")}
+            </button>
+          }
+        />
       ) : (
         <div className="tile-panel panel-fill">
           <div className="tile-grid">

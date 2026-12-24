@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import { toastLoadError } from "@/lib/loadError";
+import { Trophy } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
 import type { LeaderboardBoard } from "@/lib/api";
 import { getLeaderboard } from "@/lib/platform";
 import { useI18n } from "@/i18n";
 import { Shell } from "@/components/Shell";
 import { PageTabs } from "@/components/PageTabs";
-import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { SeedAvatar } from "@/components/CoverBanner";
 
@@ -19,7 +21,7 @@ export function LeaderboardPage({ role }: { role: "admin" | "student" }) {
         setBoards(list);
         setActive((prev) => prev || list[0]?.group_id || "");
       })
-      .catch((cause) => toast.error(cause instanceof Error ? cause.message : "load failed"));
+      .catch((cause) => toastLoadError(cause, t));
   }, []);
 
   const tabs = useMemo(
@@ -42,11 +44,7 @@ export function LeaderboardPage({ role }: { role: "admin" | "student" }) {
       </div>
 
       {boards.length === 0 ? (
-        <section className="card panel-fill empty-state">
-          <p className="small-text" style={{ margin: 0 }}>
-            {t("no_leaderboard")}
-          </p>
-        </section>
+        <EmptyState fill icon={Trophy} title={t("no_leaderboard")} hint={t("no_leaderboard_hint")} />
       ) : (
         <section className="card body-with-tabs">
           <PageTabs
@@ -58,7 +56,11 @@ export function LeaderboardPage({ role }: { role: "admin" | "student" }) {
           {board ? (
             <div className="tab-panel lb">
               {board.rows.length === 0 ? (
-                <p className="muted">{t("no_scores")}</p>
+                <div className="tab-empty">
+                  <Trophy size={24} className="tab-empty-icon" aria-hidden />
+                  <p className="empty-title">{t("no_scores")}</p>
+                  <p className="empty-hint">{t("no_scores_hint")}</p>
+                </div>
               ) : (
                 <>
                   <div className="lb-podium">

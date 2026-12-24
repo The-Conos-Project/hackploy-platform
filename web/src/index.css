@@ -4007,3 +4007,68 @@ body.has-shell-tray .sidebar { height: calc(100vh - 24px - 44px) !important; max
 .gd-head .pf-id { margin-top: -44px; }
 .gd-head .pf-name { padding-top: 52px; }
 .gd-stats { margin-top: 16px; }
+
+/* ================= Empty states ================= */
+.tab-empty {
+  position: relative;
+  gap: 10px;
+  min-height: 240px;
+  isolation: isolate;
+}
+.tab-empty::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(color-mix(in oklab, var(--foreground) 16%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+  -webkit-mask-image: radial-gradient(ellipse 45% 70% at 50% 50%, #000 10%, transparent 75%);
+  mask-image: radial-gradient(ellipse 45% 70% at 50% 50%, #000 10%, transparent 75%);
+}
+.tab-empty-icon {
+  box-sizing: content-box;
+  width: 24px;
+  height: 24px;
+  padding: 14px;
+  margin-bottom: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background:
+    linear-gradient(var(--signal), var(--signal)) top left / 8px 1px no-repeat,
+    linear-gradient(var(--signal), var(--signal)) top left / 1px 8px no-repeat,
+    linear-gradient(var(--signal), var(--signal)) bottom right / 8px 1px no-repeat,
+    linear-gradient(var(--signal), var(--signal)) bottom right / 1px 8px no-repeat,
+    var(--card);
+  color: var(--signal) !important;
+  opacity: 1 !important;
+}
+.tab-empty > p.muted:first-of-type,
+.empty-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--foreground);
+}
+.empty-hint {
+  margin: 0;
+  max-width: 420px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+.empty-action { margin-top: 8px; }
+a.button-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+a.button-link:hover { filter: brightness(1.08); }

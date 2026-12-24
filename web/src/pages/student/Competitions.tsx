@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { toastLoadError } from "@/lib/loadError";
 import { useNavigate } from "react-router-dom";
 import { Swords } from "lucide-react";
 import { toast } from "sonner";
@@ -19,7 +20,7 @@ export function StudentCompetitionsPage() {
     void api
       .listCompetitions()
       .then((res) => setList(res.competitions ?? []))
-      .catch((cause) => toast.error(cause instanceof Error ? cause.message : "load failed"))
+      .catch((cause) => toastLoadError(cause, t))
       .finally(() => setLoading(false));
   }, []);
 

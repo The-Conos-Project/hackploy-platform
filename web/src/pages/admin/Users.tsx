@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
+import { toastLoadError } from "@/lib/loadError";
 import { Link } from "react-router-dom";
 import { UserRound } from "lucide-react";
-import { toast } from "sonner";
 import { listUsers } from "@/lib/platform";
 import { SeedAvatar } from "@/components/CoverBanner";
 import { useI18n } from "@/i18n";
@@ -22,7 +22,7 @@ export function AdminUsersPage() {
         if (!alive) return;
         setUsers(list);
       })
-      .catch((cause) => toast.error(cause instanceof Error ? cause.message : "load failed"))
+      .catch((cause) => toastLoadError(cause, t))
       .finally(() => {
         if (alive) setLoading(false);
       });

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { toastLoadError } from "@/lib/loadError";
 import { ChevronDown, FileText, Hammer, Layers, Play, Plus, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, type Challenge } from "@/lib/api";
@@ -31,7 +32,7 @@ export function AdminChallengesPage() {
 
   useEffect(() => {
     void load().catch((cause) =>
-      toast.error(cause instanceof Error ? cause.message : "load failed"),
+      toastLoadError(cause, t),
     );
   }, []);
 

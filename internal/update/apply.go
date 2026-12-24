@@ -87,7 +87,7 @@ exec >>"$LOG" 2>&1
 cat > "$PROGRESS_DIR/index.html" <<'HTML'
 %s
 HTML
-write_progress 5 "Preparing update…" "progress UI"
+write_progress 5 prepare "progress UI"
 
 cd "$COMPOSE_DIR"
 test -f docker-compose.yml
@@ -112,7 +112,7 @@ if [ -z "$NET" ]; then
   NET=$(docker network ls --format '{{.Name}}' | grep -E 'hackploy' | head -n1 || true)
 fi
 
-write_progress 12 "Starting progress page…" "${NET:-bridge}"
+write_progress 12 ui "${NET:-bridge}"
 docker rm -f "$PROGRESS_UI" >/dev/null 2>&1 || true
 if [ -n "$NET" ]; then
   docker run -d --rm --name "$PROGRESS_UI" --network "$NET" \
@@ -145,9 +145,9 @@ NGX
   docker exec "$NGINX_ID" nginx -s reload >/dev/null 2>&1 || true
 fi
 
-write_progress 25 "Pulling new image…" "docker compose pull"
+write_progress 25 pull "docker compose pull"
 docker compose pull
-write_progress 70 "Recreating platform…" "force-recreate platform"
+write_progress 70 recreate "force-recreate platform"
 # Keep nginx up so the progress page stays reachable
 docker compose up -d --force-recreate --no-deps platform
 
@@ -162,7 +162,7 @@ if [ -n "$VER" ]; then
   printf '%%s\n' "$VER" > "$COMPOSE_DIR/VERSION" || true
 fi
 
-write_progress 90 "Restoring proxy…" "nginx"
+write_progress 90 proxy "nginx"
 
 # Restore normal nginx config before removing UI
 if [ -f "$NGINX_BAK" ]; then
@@ -173,7 +173,7 @@ if [ -f "$NGINX_BAK" ]; then
   fi
 fi
 
-write_progress 100 "Update complete" "reloading" true
+write_progress 100 done "reloading" true
 sleep 2
 docker rm -f "$PROGRESS_UI" >/dev/null 2>&1 || true
 trap - EXIT

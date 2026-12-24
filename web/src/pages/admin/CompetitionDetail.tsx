@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { toastLoadError } from "@/lib/loadError";
 import { Link, useParams } from "react-router-dom";
 import { ChevronRight, Play, Square, Swords } from "lucide-react";
 import { toast } from "sonner";
@@ -44,7 +45,7 @@ export function AdminCompetitionDetailPage() {
 
   useEffect(() => {
     void load()
-      .catch((cause) => toast.error(cause instanceof Error ? cause.message : "load failed"))
+      .catch((cause) => toastLoadError(cause, t))
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);

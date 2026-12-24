@@ -2,9 +2,11 @@ import { Link } from "react-router-dom";
 import { CircleAlert } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { LangSwitch } from "@/components/LangSwitch";
+import { useAuth } from "@/lib/auth";
 
 export function NotFoundPage() {
   const { t } = useI18n();
+  const { user } = useAuth();
   return (
     <div className="centered-page">
       <div className="centered-container">
@@ -18,11 +20,13 @@ export function NotFoundPage() {
             <Link to="/">
               <button type="button">{t("go_home")}</button>
             </Link>
-            <Link to="/sign-in">
-              <button type="button" className="secondary">
-                {t("sign_in")}
-              </button>
-            </Link>
+            {user ? null : (
+              <Link to="/sign-in">
+                <button type="button" className="secondary">
+                  {t("sign_in")}
+                </button>
+              </Link>
+            )}
           </div>
           <div style={{ marginTop: 18, display: "flex", justifyContent: "center" }}>
             <LangSwitch />

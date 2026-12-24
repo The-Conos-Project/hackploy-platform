@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { toastLoadError } from "@/lib/loadError";
 import { Link, useParams } from "react-router-dom";
 import { CheckCircle2, ChevronRight, Play, RefreshCw, Square, Swords, X } from "lucide-react";
 import { toast } from "sonner";
@@ -67,7 +68,7 @@ export function StudentCompetitionDetailPage() {
 
   useEffect(() => {
     void load()
-      .catch((cause) => toast.error(cause instanceof Error ? cause.message : "load failed"))
+      .catch((cause) => toastLoadError(cause, t))
       .finally(() => setLoading(false));
     const tick = window.setInterval(() => {
       void load().catch(() => undefined);

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { toastLoadError } from "@/lib/loadError";
 import { Link, useParams } from "react-router-dom";
 import { ChevronRight, Play, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -56,7 +57,7 @@ export function AdminSetDetailPage() {
       .catch((cause) => {
         if (!alive) return;
         setNotFound(true);
-        toast.error(cause instanceof Error ? cause.message : "load failed");
+        toastLoadError(cause, t);
       })
       .finally(() => {
         if (alive) setLoading(false);

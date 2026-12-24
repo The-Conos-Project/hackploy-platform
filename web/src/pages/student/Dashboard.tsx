@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { toastLoadError } from "@/lib/loadError";
+import { EmptyState } from "@/components/EmptyState";
 import { Link } from "react-router-dom";
 import { Droplets, Flag, Layers, Trophy, Users } from "lucide-react";
 import { api, type Challenge, type Group, type LabInstance, type PublicProfile } from "@/lib/api";
-import { toast } from "sonner";
 import { useI18n } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { Shell } from "@/components/Shell";
@@ -55,7 +56,7 @@ export function StudentDashboardPage() {
         setLabs(l.labs ?? []);
         setProfile(p);
       })
-      .catch((cause) => toast.error(cause instanceof Error ? cause.message : "load failed"));
+      .catch((cause) => toastLoadError(cause, t));
   }, [user]);
 
   useEffect(() => {
@@ -169,25 +170,14 @@ export function StudentDashboardPage() {
         </div>
       </div>
 
-      <div className="dash-section-head">
-        <h2>{t("assigned_sets")}</h2>
-      </div>
+      {groups.length === 0 ? null : (
+        <div className="dash-section-head">
+          <h2>{t("assigned_sets")}</h2>
+        </div>
+      )}
 
-      {groups.length === 0 ? (
-        <section className="empty-state card">
-          <p className="muted" style={{ margin: 0 }}>
-            {t("join_group_hint")}
-          </p>
-          <Link to="/groups" className="btn-compact">
-            {t("nav_my_classes")}
-          </Link>
-        </section>
-      ) : active.length === 0 ? (
-        <section className="empty-state card">
-          <p className="muted" style={{ margin: 0 }}>
-            {t("no_assigned_labs")}
-          </p>
-        </section>
+      {groups.length === 0 ? null : active.length === 0 ? (
+        <EmptyState icon={Layers} title={t("no_assigned_labs")} hint={t("no_assigned_labs_hint")} />
       ) : (
         <div className="tile-panel">
           <div className="tile-grid dash-set-grid">
@@ -233,11 +223,17 @@ export function StudentDashboardPage() {
       </div>
 
       {groups.length === 0 ? (
-        <section className="empty-state card panel-fill">
-          <p className="muted" style={{ margin: 0 }}>
-            {t("no_groups")}
-          </p>
-        </section>
+        <EmptyState
+          fill
+          icon={Users}
+          title={t("no_groups")}
+          hint={t("no_groups_hint")}
+          action={
+            <Link to="/groups" className="button-link">
+              {t("join_group")}
+            </Link>
+          }
+        />
       ) : (
         <div className="tile-panel panel-fill">
           <div className="tile-grid">
