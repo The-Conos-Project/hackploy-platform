@@ -79,7 +79,6 @@ export async function mountLogoScene(
   const screenRight = new THREE.Vector3(1, 0, -1).normalize();
 
   // ---- materials ----
-  const raycaster = new THREE.Raycaster();
   const faceMat = new THREE.MeshStandardMaterial({ metalness: 0.1, roughness: 0.55 });
   const glowFace = new THREE.MeshStandardMaterial({ metalness: 0.1, roughness: 0.5 });
   const edgeMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.85 });
@@ -137,9 +136,17 @@ export async function mountLogoScene(
 
   // Hover disorder: every cube can be knocked out of place. The offset goes on
   // the cube's children, so animations that move the cube itself keep working.
-  type Disorder = { cube: Cube; amt: number; dir: ThreeNS.Vector3; spin: ThreeNS.Vector3 };
+  // Each cube has a fixed direction and spin, and follows its target through a
+  // damped spring, so it drifts out and settles back smoothly.
+  type Disorder = {
+    cube: Cube;
+    heat: number;
+    dir: ThreeNS.Vector3;
+    spin: ThreeNS.Vector3;
+    off: ThreeNS.Vector3;
+    vel: ThreeNS.Vector3;
+  };
   const disorder: Disorder[] = [];
-  const meshToDisorder = new Map<ThreeNS.Object3D, Disorder>();
   const jitter = rng(31);
 
   function makeCube(size: number): Cube {
@@ -151,9 +158,14 @@ export async function mountLogoScene(
     g.add(mesh, line);
     g.scale.setScalar(size);
     const cube = { g, mesh, line, size };
-    const d: Disorder = { cube, amt: 0, dir: new THREE.Vector3(), spin: new THREE.Vector3() };
-    disorder.push(d);
-    meshToDisorder.set(mesh, d);
+    disorder.push({
+      cube,
+      heat: 0,
+      dir: new THREE.Vector3(jitter() - 0.5, jitter() - 0.5, jitter() - 0.5).normalize(),
+      spin: new THREE.Vector3(jitter() - 0.5, jitter() - 0.5, jitter() - 0.5),
+      off: new THREE.Vector3(),
+      vel: new THREE.Vector3(),
+    });
     return cube;
   }
   function setGlow(c: Cube, on: boolean) {
@@ -337,62 +349,80 @@ export async function mountLogoScene(
   camera.updateMatrixWorld();
 
   // ---- pointer: hover knocks cubes out of order (the scene never moves) ----
-  const pointer = new THREE.Vector2();
-  let pointerDirty = false;
+  // Distances are measured in screen space from each cube's resting position,
+  // so a cube that drifts away from the pointer is not "un-hovered" (no flicker).
+  const pointerPx = { x: 0, y: 0, inside: false };
   function onPointer(e: PointerEvent) {
     const r = canvas.getBoundingClientRect();
-    const x = (e.clientX - r.left) / Math.max(r.width, 1);
-    const y = (e.clientY - r.top) / Math.max(r.height, 1);
-    if (x < 0 || x > 1 || y < 0 || y > 1) return;
-    pointer.set(x * 2 - 1, -(y * 2 - 1));
-    pointerDirty = true;
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    pointerPx.inside = x >= 0 && y >= 0 && x <= r.width && y <= r.height;
+    pointerPx.x = x;
+    pointerPx.y = y;
   }
-  const hitPoint = new THREE.Vector3();
+  function onLeave() {
+    pointerPx.inside = false;
+  }
   const tmp = new THREE.Vector3();
-  function hover() {
-    if (!pointerDirty) return;
-    pointerDirty = false;
-    raycaster.setFromCamera(pointer, camera);
-    const targets = disorder.filter((d) => d.cube.g.visible && d.cube.g.scale.x > 0.01).map((d) => d.cube.mesh);
-    const hit = raycaster.intersectObjects(targets, false)[0];
-    if (!hit) return;
-    hitPoint.copy(hit.point);
-    const radius = 1.5;
-    for (const d of disorder) {
-      if (d.cube.g.scale.x <= 0.01) continue;
-      const dist = d.cube.g.getWorldPosition(tmp).distanceTo(hitPoint);
-      if (dist > radius) continue;
-      const force = 1 - dist / radius;
-      if (d.amt < 0.15) {
-        d.dir.set(jitter() - 0.5, jitter() - 0.5, jitter() - 0.5).normalize();
-        d.spin.set(jitter() - 0.5, jitter() - 0.5, jitter() - 0.5);
-      }
-      d.amt = Math.max(d.amt, force);
-    }
-  }
-  let lastT = 0;
+  const goal = new THREE.Vector3();
+  const awayScreen = new THREE.Vector3();
+  const camRight = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+  const camUp = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+  const RADIUS_PX = 120;
+  let lastT = -1;
   function settle(t: number) {
-    const dt = Math.min(0.1, Math.max(0, t - lastT));
+    const dt = lastT < 0 ? 0 : Math.min(0.05, Math.max(0, t - lastT));
     lastT = t;
-    const k = Math.exp(-dt * 2.2);
+    if (dt === 0) return;
+    const w = canvas.clientWidth || 1;
+    const h = canvas.clientHeight || 1;
+    const cool = Math.exp(-dt * 1.4);
+    const warm = 1 - Math.exp(-dt * 6);
     for (const d of disorder) {
-      if (d.amt < 0.002) {
-        if (d.amt !== 0) {
-          d.amt = 0;
-          d.cube.mesh.position.set(0, 0, 0);
-          d.cube.mesh.rotation.set(0, 0, 0);
-          d.cube.line.position.set(0, 0, 0);
-          d.cube.line.rotation.set(0, 0, 0);
+      const g = d.cube.g;
+      let force = 0;
+      if (pointerPx.inside && g.visible && g.scale.x > 0.01) {
+        g.getWorldPosition(tmp).project(camera);
+        const sx = (tmp.x * 0.5 + 0.5) * w;
+        const sy = (-tmp.y * 0.5 + 0.5) * h;
+        const dist = Math.hypot(sx - pointerPx.x, sy - pointerPx.y);
+        if (dist < RADIUS_PX) {
+          force = 1 - dist / RADIUS_PX;
+          force = force * force * (3 - 2 * force);
+          // Push away from the pointer on screen, plus the cube's own direction.
+          awayScreen
+            .copy(camRight)
+            .multiplyScalar(sx - pointerPx.x)
+            .addScaledVector(camUp, -(sy - pointerPx.y))
+            .normalize();
+        }
+      }
+      // Heat rises smoothly while hovered and cools slowly afterwards.
+      d.heat = force > d.heat ? d.heat + (force - d.heat) * warm : d.heat * cool;
+      if (d.heat < 0.001 && d.off.lengthSq() < 1e-6 && d.vel.lengthSq() < 1e-6) {
+        if (d.heat !== 0 || d.cube.mesh.position.lengthSq() !== 0) {
+          d.heat = 0;
+          d.off.set(0, 0, 0);
+          d.vel.set(0, 0, 0);
+          for (const o of [d.cube.mesh, d.cube.line]) {
+            o.position.set(0, 0, 0);
+            o.rotation.set(0, 0, 0);
+          }
         }
         continue;
       }
-      d.amt *= k;
-      // Offset in world units, converted to the cube's scaled local space.
-      const a = d.amt * d.amt;
-      const off = (a * 0.7) / d.cube.size;
+      goal.copy(d.dir).multiplyScalar(0.35);
+      if (force > 0) goal.addScaledVector(awayScreen, 0.65);
+      goal.normalize().multiplyScalar(d.heat * 0.6);
+      // Damped spring towards the goal (slightly under-damped).
+      d.vel.addScaledVector(tmp.copy(goal).sub(d.off), 90 * dt);
+      d.vel.multiplyScalar(Math.exp(-14 * dt));
+      d.off.addScaledVector(d.vel, dt);
+      const local = 1 / d.cube.size;
+      const r = (d.off.length() * 1.1) / Math.max(1, d.cube.size);
       for (const o of [d.cube.mesh, d.cube.line]) {
-        o.position.copy(d.dir).multiplyScalar(off);
-        o.rotation.set(d.spin.x * a * 1.6, d.spin.y * a * 1.6, d.spin.z * a * 1.6);
+        o.position.copy(d.off).multiplyScalar(local);
+        o.rotation.set(d.spin.x * r, d.spin.y * r, d.spin.z * r);
       }
     }
   }
@@ -405,7 +435,6 @@ export async function mountLogoScene(
 
   function frame(now: number) {
     const t = (now - start) / 1000;
-    hover();
     settle(t);
     dots.rotation.y = t * 0.02;
     for (const tick of ticks) tick(t);
@@ -441,7 +470,10 @@ export async function mountLogoScene(
   });
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-theme"] });
   document.addEventListener("visibilitychange", wake);
-  if (!reducedMotion) window.addEventListener("pointermove", onPointer, { passive: true });
+  if (!reducedMotion) {
+    window.addEventListener("pointermove", onPointer, { passive: true });
+    document.documentElement.addEventListener("pointerleave", onLeave);
+  }
 
   if (reducedMotion) still();
   else wake();
@@ -454,6 +486,7 @@ export async function mountLogoScene(
     mo.disconnect();
     document.removeEventListener("visibilitychange", wake);
     window.removeEventListener("pointermove", onPointer);
+    document.documentElement.removeEventListener("pointerleave", onLeave);
     for (const d of disposables) d.dispose();
     for (const m of [faceMat, glowFace, edgeMat, glowEdge, mutedLine, pathLine, packetMat, dotMat]) m.dispose();
     renderer.dispose();
