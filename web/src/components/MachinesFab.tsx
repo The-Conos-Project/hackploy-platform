@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { errorText } from "@/lib/errorText";
 import { RefreshCw, Square, TerminalSquare, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, type LabInstance } from "@/lib/api";
@@ -45,7 +46,7 @@ export function MachinesFab() {
       toast.success(t("lab_stopped"));
       await refresh();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "stop failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }
@@ -59,7 +60,7 @@ export function MachinesFab() {
       toast.success(t("lab_reset"));
       await refresh();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "reset failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { errorText } from "@/lib/errorText";
 import { toastLoadError } from "@/lib/loadError";
 import { Plus, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -43,7 +44,7 @@ export function AdminGroupsPage() {
       toast.success(t("group_created"));
       await load();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "create failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }
@@ -103,7 +104,7 @@ export function AdminGroupsPage() {
                           toast.success(t("deleted"));
                           await load();
                         } catch (cause) {
-                          toast.error(cause instanceof Error ? cause.message : "delete failed");
+                          toast.error(errorText(cause));
                         } finally {
                           setBusy(false);
                         }

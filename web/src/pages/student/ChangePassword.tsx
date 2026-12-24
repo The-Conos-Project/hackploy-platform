@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { errorText } from "@/lib/errorText";
 import { api } from "@/lib/api";
 import { useI18n } from "@/i18n";
 import { Shell } from "@/components/Shell";
@@ -19,7 +20,7 @@ export function ChangePasswordPage() {
       setNext("");
       toast.success(t("password_changed"));
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }

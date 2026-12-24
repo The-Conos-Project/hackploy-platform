@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { errorText } from "@/lib/errorText";
 import { toastLoadError } from "@/lib/loadError";
 import { Plus, Swords, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -42,7 +43,7 @@ export function AdminCompetitionsPage() {
       setName("");
       setList((prev) => [c, ...prev]);
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "create failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }
@@ -55,7 +56,7 @@ export function AdminCompetitionsPage() {
       setList((prev) => prev.filter((c) => c.id !== id));
       toast.success(t("deleted"));
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "delete failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { errorText } from "@/lib/errorText";
 import { toastLoadError } from "@/lib/loadError";
 import { Link, useParams } from "react-router-dom";
 import { CheckCircle2, ChevronRight, Droplets, Play, RefreshCw, Square, X, TerminalSquare } from "lucide-react";
@@ -158,7 +159,7 @@ export function StudentSetDetailPage() {
       toast.success(t("lab_started"));
       await load();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "start failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }
@@ -172,7 +173,7 @@ export function StudentSetDetailPage() {
       toast.success(t("lab_stopped"));
       await load();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "stop failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }
@@ -187,7 +188,7 @@ export function StudentSetDetailPage() {
       toast.success(t("lab_reset"));
       await load();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "reset failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }
@@ -212,7 +213,7 @@ export function StudentSetDetailPage() {
       setFlagDraft("");
       await load();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "flag failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }

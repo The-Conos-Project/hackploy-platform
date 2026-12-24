@@ -89,7 +89,7 @@ func (s *Server) startLab(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if ch.BuildStatus != "ready" {
-		writeErr(w, http.StatusBadRequest, "lab image not ready — build first")
+		writeErr(w, http.StatusBadRequest, "lab image not ready, build first")
 		return
 	}
 	if !isAdmin(sess) && !s.canStartLab(sess.Subject, ch) {

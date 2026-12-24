@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { errorText } from "@/lib/errorText";
 import { toastLoadError } from "@/lib/loadError";
 import { Link, useParams } from "react-router-dom";
 import { ChevronRight, Droplets, Flag, Layers, Plus, Trash2, Trophy, UserRound, UsersRound } from "lucide-react";
@@ -103,7 +104,7 @@ export function AdminGroupDetailPage() {
       setAssignOpen(false);
       await load();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "save failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }
@@ -116,7 +117,7 @@ export function AdminGroupDetailPage() {
       toast.success(t("labs_assigned"));
       await load();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "delete failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }

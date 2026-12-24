@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { errorText } from "@/lib/errorText";
 import { toastLoadError } from "@/lib/loadError";
 import { useNavigate } from "react-router-dom";
 import { Swords } from "lucide-react";
@@ -32,7 +33,7 @@ export function StudentCompetitionsPage() {
       toast.success(t("joined_competition"));
       navigate(`/competitions/${c.id}`);
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "join failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }

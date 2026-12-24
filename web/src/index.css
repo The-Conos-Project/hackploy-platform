@@ -4219,3 +4219,20 @@ a.button-link:hover { filter: brightness(1.08); }
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
+
+/* Labels read as normal text, not forced lowercase. */
+.auth-form label,
+.connect-panel-label,
+.connect-inline .connect-label { text-transform: none; }
+.auth-form label::first-letter,
+.connect-panel-label::first-letter,
+.connect-inline .connect-label::first-letter { text-transform: uppercase; }
+.auth-form label { display: block; }
+
+/* Challenge window tabs: two equal halves. */
+.page-tabs.tabs-equal .page-tab,
+.page-tabs.tabs-equal .page-tab.is-first,
+.page-tabs.tabs-equal .page-tab.is-last {
+  flex: 1 1 0;
+}
+.page-tabs.tabs-equal .page-tab::after { left: 0; right: 0; }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { errorText } from "@/lib/errorText";
 import { toastLoadError } from "@/lib/loadError";
 import { Link, useParams } from "react-router-dom";
 import { CheckCircle2, ChevronRight, Play, RefreshCw, Square, Swords, X } from "lucide-react";
@@ -99,7 +100,7 @@ export function StudentCompetitionDetailPage() {
       toast.success(t("team_created"));
       await load();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "create failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }
@@ -114,7 +115,7 @@ export function StudentCompetitionDetailPage() {
       toast.success(t("joined_team"));
       await load();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "join failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }
@@ -134,7 +135,7 @@ export function StudentCompetitionDetailPage() {
       toast.success(t("lab_started"));
       await load();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "start failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }
@@ -147,7 +148,7 @@ export function StudentCompetitionDetailPage() {
       toast.success(t("lab_stopped"));
       await load();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "stop failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }
@@ -161,7 +162,7 @@ export function StudentCompetitionDetailPage() {
       toast.success(t("lab_reset"));
       await load();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "reset failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }
@@ -183,7 +184,7 @@ export function StudentCompetitionDetailPage() {
       setFlagDraft("");
       await load();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "incorrect");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { errorText } from "@/lib/errorText";
 import { toast } from "sonner";
 import { api, type DomainInfo, type UpdateStatus } from "@/lib/api";
 import { getDomain, getUpdateStatus } from "@/lib/platform";
@@ -33,7 +34,7 @@ export function AdminSettingsPage() {
       setDomainInfo(dom);
       setDomain(dom.domain || "");
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "check failed");
+      toast.error(errorText(cause));
     }
   }, []);
 
@@ -50,7 +51,7 @@ export function AdminSettingsPage() {
       toast.success(res.message || t("update_started"));
       void handoffToUpdateProgress();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "update failed");
+      toast.error(errorText(cause));
       setBusy(false);
     }
   };
@@ -64,7 +65,7 @@ export function AdminSettingsPage() {
       setDomain(res.domain);
       toast.success(t("domain_saved"));
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "domain failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }
@@ -77,7 +78,7 @@ export function AdminSettingsPage() {
       await api.issueCertificate(email.trim());
       toast.success(t("cert_issued"));
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "certificate failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }

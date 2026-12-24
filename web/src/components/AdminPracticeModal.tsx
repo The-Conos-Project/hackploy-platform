@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { errorText } from "@/lib/errorText";
 import { Droplets, Play, RefreshCw, Square, X, TerminalSquare } from "lucide-react";
 import { toast } from "sonner";
 import { api, type Challenge, type LabInstance } from "@/lib/api";
@@ -93,7 +94,7 @@ export function AdminPracticeModal({
       setSubmitted(parseSubmittedFlags(lab.submitted_flags));
       toast.success(t("lab_started"));
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "start failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }
@@ -107,7 +108,7 @@ export function AdminPracticeModal({
       setRunning(null);
       toast.success(t("lab_stopped"));
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "stop failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }
@@ -123,7 +124,7 @@ export function AdminPracticeModal({
       setSubmitted(parseSubmittedFlags(lab.submitted_flags));
       toast.success(t("lab_reset"));
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "reset failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }
@@ -140,7 +141,7 @@ export function AdminPracticeModal({
       toast.success(t("flag_accepted"));
       await refreshLabs();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "incorrect");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }

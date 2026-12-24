@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { errorText } from "@/lib/errorText";
 import { toastLoadError } from "@/lib/loadError";
 import { ChevronDown, FileText, Hammer, Layers, Play, Plus, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -103,7 +104,7 @@ export function AdminChallengesPage() {
       toast.success(t("import"));
       await load();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Import failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }
@@ -119,7 +120,7 @@ export function AdminChallengesPage() {
       toast.success(t("import"));
       await load();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Import failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }
@@ -139,7 +140,7 @@ export function AdminChallengesPage() {
       toast.success(t("build_started"));
       await load();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "build failed");
+      toast.error(errorText(cause));
       setLogBuilding(false);
       stopPoll();
     } finally {
@@ -156,7 +157,7 @@ export function AdminChallengesPage() {
       toast.success(t("deleted"));
       await load();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "delete failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { errorText } from "@/lib/errorText";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   ChevronDown,
@@ -104,7 +105,7 @@ export function Shell({
       // Wait until nginx serves the progress UI, then show admin progress.
       void handoffToUpdateProgress();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "update failed");
+      toast.error(errorText(cause));
       setUpdating(false);
     }
   };

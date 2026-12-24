@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { errorText } from "@/lib/errorText";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
@@ -27,8 +28,7 @@ export function SignUpPage() {
       setUser(next);
       navigate("/dashboard", { replace: true });
     } catch (cause) {
-      const msg = cause instanceof Error ? cause.message : "";
-      toast.error(msg.includes("taken") || msg.includes("exists") ? t("username_exists") : msg || t("username_exists"));
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { errorText } from "@/lib/errorText";
 import { toastLoadError } from "@/lib/loadError";
 import { Link, useParams } from "react-router-dom";
 import { ChevronRight, Play, Trash2, X } from "lucide-react";
@@ -87,7 +88,7 @@ export function AdminSetDetailPage() {
       setLabs(match?.[1] ?? []);
       if (!match) setNotFound(true);
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "save failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }

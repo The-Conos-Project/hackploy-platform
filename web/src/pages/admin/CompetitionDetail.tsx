@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { errorText } from "@/lib/errorText";
 import { toastLoadError } from "@/lib/loadError";
 import { Link, useParams } from "react-router-dom";
 import { ChevronRight, Play, Square, Swords } from "lucide-react";
@@ -68,7 +69,7 @@ export function AdminCompetitionDetailPage() {
       toast.success(t("saved"));
       await load();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "save failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }
@@ -81,7 +82,7 @@ export function AdminCompetitionDetailPage() {
       setComp(c);
       toast.success(t("competition_started"));
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "start failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }
@@ -95,7 +96,7 @@ export function AdminCompetitionDetailPage() {
       toast.success(t("competition_ended"));
       await load();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "end failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }

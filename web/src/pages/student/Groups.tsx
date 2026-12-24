@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { errorText } from "@/lib/errorText";
 import { toastLoadError } from "@/lib/loadError";
 import { Users } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
@@ -44,7 +45,7 @@ export function StudentGroupsPage() {
       toast.success(t("joined_group"));
       await load();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "join failed");
+      toast.error(errorText(cause));
     } finally {
       setBusy(false);
     }
