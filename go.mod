@@ -1,13 +1,13 @@
 module github.com/The-Conos-Project/hackploy-platform
 
-go 1.26.8
+go 1.26.12
 
 require (
-	github.com/go-chi/chi/v5 v5.2.1
+	github.com/go-chi/chi/v5 v5.3.0
 	github.com/go-chi/cors v1.2.1
 	github.com/google/uuid v1.6.0
-	golang.org/x/crypto v0.59.0
-	golang.org/x/net v0.62.0
+	golang.org/x/crypto v0.60.0
+	golang.org/x/net v0.64.0
 	modernc.org/sqlite v1.62.0
 )
 
